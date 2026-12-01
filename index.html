@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#BFE9FF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>동글이 모험</title>
+<style>
+  :root{
+    --ink:#33445C;
+    --navy:#1B2233;
+    --navy2:#232C42;
+    --coral:#FF8A5B;
+    --coral2:#FF6B4A;
+    --gold:#FFC53D;
+    --mint:#A8E6A3;
+    --paper:#F4F6FA;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    height:100%;margin:0;padding:0;overflow:hidden;
+    overscroll-behavior:none;
+    background:#BFE9FF;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-text-size-adjust:100%;
+  }
+  body{position:fixed;inset:0}
+  button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer;touch-action:manipulation}
+  input{font-family:inherit}
+  #app{position:absolute;inset:0;height:100%;height:100dvh;overflow:hidden;background:#BFE9FF}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column}
+  .screen.active{display:flex}
+
+  /* ============ 게임 화면 ============ */
+  #gameScreen{touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+  #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+  .hud{
+    position:absolute;left:0;right:0;top:0;
+    padding:calc(14px + env(safe-area-inset-top)) 16px 0;
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    pointer-events:none;
+  }
+  .wordmark{
+    font-size:15px;font-weight:800;letter-spacing:.14em;color:#fff;
+    text-shadow:0 2px 0 rgba(122,178,214,.55),0 6px 14px rgba(90,150,190,.35);
+  }
+  .hudRow{width:100%;display:flex;justify-content:space-between;align-items:flex-start}
+  .pill{
+    display:flex;align-items:center;gap:6px;
+    background:rgba(255,255,255,.82);
+    border:2px solid rgba(255,255,255,.95);
+    box-shadow:0 6px 16px rgba(90,150,190,.18);
+    border-radius:999px;padding:7px 14px;
+    font-weight:800;font-size:15px;color:#41556F;
+    backdrop-filter:blur(4px);
+  }
+  .pill .star{color:#FFB300;font-size:17px;line-height:1}
+  .pill .num{font-variant-numeric:tabular-nums;min-width:1ch}
+  .pill.small{font-size:13px;padding:6px 12px}
+
+  .jumpWrap{
+    position:absolute;left:0;right:0;bottom:0;
+    padding:0 22px calc(22px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+  }
+  .jumpBtn{
+    width:100%;height:66px;border-radius:22px;
+    background:linear-gradient(180deg,#FFA774,var(--coral2));
+    color:#fff;font-size:22px;font-weight:900;letter-spacing:.04em;
+    box-shadow:0 8px 0 #E2553A,0 14px 24px rgba(255,107,74,.35);
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    transition:transform .06s ease,box-shadow .06s ease;
+    touch-action:none;
+  }
+  .jumpBtn:active{transform:translateY(5px);box-shadow:0 3px 0 #E2553A,0 6px 14px rgba(255,107,74,.3)}
+  .jumpHint{font-size:11.5px;color:rgba(255,255,255,.95);font-weight:800;letter-spacing:.02em;
+    background:rgba(88,140,105,.42);padding:5px 12px;border-radius:999px;margin-bottom:2px;backdrop-filter:blur(3px)}
+  .scoreBox{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .bestScore{font-size:10.5px;font-weight:800;color:#fff;text-shadow:none;
+    background:rgba(62,104,138,.28);padding:3px 9px;border-radius:999px;letter-spacing:.02em}
+
+  /* ============ 공통 오버레이 ============ */
+  .overlay{
+    position:absolute;inset:0;z-index:50;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(22,32,52,.32);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    padding:24px;
+    animation:fadeIn .18s ease;
+  }
+  .overlay.hidden{display:none}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  /* ============ 비밀번호 입력 ============ */
+  .pinCard{
+    width:100%;max-width:330px;
+    background:#fff;border-radius:26px;
+    padding:22px 20px 16px;
+    box-shadow:0 24px 60px rgba(20,30,55,.32);
+    display:flex;flex-direction:column;align-items:center;
+  }
+  .pinCard.shake{animation:shake .42s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes shake{
+    10%,90%{transform:translateX(-2px)}
+    20%,80%{transform:translateX(4px)}
+    30%,50%,70%{transform:translateX(-7px)}
+    40%,60%{transform:translateX(7px)}
+  }
+  .pinTitle{font-size:17px;font-weight:800;color:#22304A;margin-bottom:14px}
+  .pinDots{display:flex;gap:14px;margin-bottom:8px}
+  .pinDots i{
+    width:14px;height:14px;border-radius:50%;
+    background:#E3E8F0;transition:background .12s,transform .12s;
+  }
+  .pinDots i.on{background:var(--navy);transform:scale(1.12)}
+  .pinDots.err i{background:#EF5B5B}
+  .pinMsg{height:18px;font-size:12px;font-weight:700;color:#EF5B5B;margin-bottom:8px}
+  .pinPad{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .padKey{
+    height:52px;border-radius:16px;background:#F2F5FA;
+    font-size:23px;font-weight:800;color:#26344C;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .1s,transform .1s;
+    font-variant-numeric:tabular-nums;
+  }
+  .padKey:active{background:#E2E8F2;transform:scale(.96)}
+  .padKey.ghost{background:transparent;color:#93A0B4;font-size:17px}
+  .padKey.ghost:active{background:#F2F5FA}
+  .pinCancel{
+    margin-top:10px;padding:12px 24px;border-radius:14px;
+    font-size:15px;font-weight:800;color:#7A879B;
+  }
+
+  /* ============ 라운지 ============ */
+  #chatScreen{background:var(--paper)}
+  .chatHeader{
+    background:linear-gradient(160deg,#232C42,var(--navy));
+    padding:calc(14px + env(safe-area-inset-top)) 16px 14px;
+    display:flex;align-items:center;justify-content:space-between;
+    color:#fff;flex:0 0 auto;
+    box-shadow:0 6px 18px rgba(20,30,55,.18);
+    position:relative;z-index:2;
+  }
+  .loungeName{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:800;letter-spacing:.02em}
+  .liveDot{width:8px;height:8px;border-radius:50%;background:#5BE38A;box-shadow:0 0 0 4px rgba(91,227,138,.18)}
+  .gameBtn{
+    background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.22);
+    color:#fff;font-size:13px;font-weight:800;
+    padding:9px 14px;border-radius:12px;
+    transition:background .15s;
+  }
+  .gameBtn:active{background:rgba(255,255,255,.24)}
+  .chatTools{
+    display:flex;gap:8px;justify-content:flex-end;
+    padding:8px 14px;background:#fff;
+    border-bottom:1px solid #E9EDF4;flex:0 0 auto;
+  }
+  .toolBtn{
+    font-size:12px;font-weight:800;color:#5C6B82;
+    background:#F2F5FA;border-radius:9px;padding:7px 11px;
+  }
+  .toolBtn:active{background:#E6EBF3}
+  .toolBtn.danger{color:#D9534F}
+  .toolBtn[hidden]{display:none}
+  .toolBtn.armed{background:#FDE7E7;color:#C0392B;box-shadow:inset 0 0 0 2px rgba(217,83,79,.22)}
+
+  .roleChip{
+    font-size:11px;font-weight:800;letter-spacing:.02em;
+    color:#FFDE9E;background:rgba(255,197,61,.16);
+    border:1px solid rgba(255,197,61,.55);
+    padding:3px 9px;border-radius:999px;
+  }
+  .roleChip[hidden]{display:none}
+  #chatScreen.is-admin .chatHeader{background:linear-gradient(160deg,#2C2B3E,#1C1A28)}
+  #chatScreen.is-admin .chatTools{background:#FFFCF4;border-bottom-color:#F1E3C4}
+
+  .emptyState{
+    align-self:center;margin:auto;text-align:center;
+    color:#9DAABC;font-size:13.5px;font-weight:700;line-height:1.7;
+    white-space:pre-line;padding:24px 18px;
+  }
+
+  .chatList{
+    flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:16px 14px 8px;display:flex;flex-direction:column;gap:10px;
+    touch-action:pan-y;
+    background:
+      radial-gradient(circle at 20% 0%,rgba(255,255,255,.9),transparent 60%),
+      var(--paper);
+  }
+  .msg{display:flex;flex-direction:column;max-width:80%;animation:pop .18s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .msg.me{align-self:flex-end;align-items:flex-end}
+  .msg.other{align-self:flex-start;align-items:flex-start}
+  .bubble{
+    padding:11px 14px;border-radius:18px;
+    font-size:15px;line-height:1.45;word-break:break-word;white-space:pre-wrap;
+  }
+  .msg.me .bubble{background:linear-gradient(150deg,#2E3A57,#1F2940);color:#fff;border-bottom-right-radius:6px}
+  .msg.other .bubble{background:#fff;color:#2C3A50;border:1px solid #E6EBF3;border-bottom-left-radius:6px;box-shadow:0 2px 6px rgba(30,45,70,.05)}
+  .meta{font-size:10.5px;color:#9AA6B8;margin-top:4px;padding:0 4px;font-weight:600}
+  .dayDivider{align-self:center;font-size:11.5px;font-weight:800;color:#94A1B4;
+    background:rgba(255,255,255,.92);padding:4px 13px;border-radius:999px;
+    border:1px solid #E9EDF4;margin:2px 0 4px}
+  .typing .bubble{display:flex;gap:5px;align-items:center;height:20px}
+  .typing .dot{width:7px;height:7px;border-radius:50%;background:#B9C4D4;animation:bounce 1s infinite}
+  .typing .dot:nth-child(2){animation-delay:.15s}
+  .typing .dot:nth-child(3){animation-delay:.3s}
+  @keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.6}30%{transform:translateY(-5px);opacity:1}}
+
+  .chatForm{
+    flex:0 0 auto;display:flex;gap:8px;align-items:center;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    background:#fff;border-top:1px solid #E9EDF4;
+  }
+  .chatInput{
+    flex:1 1 auto;height:46px;border-radius:23px;border:1.5px solid #E1E7F0;
+    background:#F7F9FC;padding:0 16px;font-size:15px;color:#22304A;outline:none;
+    min-width:0;
+  }
+  .chatInput:focus{border-color:#B9C6DA;background:#fff}
+  .sendBtn{
+    flex:0 0 auto;height:46px;padding:0 18px;border-radius:23px;
+    background:linear-gradient(160deg,#2E3A57,#1F2940);color:#fff;
+    font-size:15px;font-weight:800;
+    box-shadow:0 6px 14px rgba(31,41,64,.22);
+  }
+  .sendBtn:active{transform:scale(.97)}
+
+  /* ============ 비밀번호 변경 ============ */
+  .sheetCard{
+    width:100%;max-width:340px;background:#fff;border-radius:24px;
+    padding:22px 20px 18px;box-shadow:0 24px 60px rgba(20,30,55,.32);
+    max-height:calc(100vh - 56px);overflow-y:auto;-webkit-overflow-scrolling:touch;
+  }
+  .pinGroup{border:1px solid #EDF1F7;border-radius:16px;padding:12px 12px 2px;margin-bottom:12px;background:#FAFBFE}
+  .pinGroup .groupTitle{font-size:13px;font-weight:800;color:#33445C;margin:0 0 9px}
+  .pinGroup .field{margin-bottom:10px}
+  .pinGroup .field input{height:44px;font-size:16px;letter-spacing:.3em}
+  .sheetCard h3{margin:0 0 4px;font-size:18px;color:#22304A}
+  .sheetSub{margin:0 0 16px;font-size:12.5px;color:#8B98AC;font-weight:600}
+  .field{display:block;margin-bottom:12px}
+  .field span{display:block;font-size:12.5px;font-weight:800;color:#5C6B82;margin-bottom:6px}
+  .field input{
+    width:100%;height:48px;border-radius:13px;border:1.5px solid #E1E7F0;background:#F7F9FC;
+    padding:0 14px;font-size:17px;letter-spacing:.35em;color:#22304A;outline:none;
+  }
+  .field input:focus{border-color:#B9C6DA;background:#fff}
+  .formMsg{min-height:17px;font-size:12px;font-weight:700;color:#EF5B5B;margin:0 0 10px}
+  .formMsg.ok{color:#2FA36B}
+  .sheetBtns{display:flex;gap:8px}
+  .sheetBtns button{flex:1;height:48px;border-radius:14px;font-size:15px;font-weight:800}
+  .btnGhost{background:#F2F5FA;color:#65748A}
+  .btnSolid{background:linear-gradient(160deg,#2E3A57,#1F2940);color:#fff}
+
+  .toast{
+    position:absolute;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));
+    transform:translate(-50%,10px);
+    background:rgba(31,41,64,.94);color:#fff;font-size:13.5px;font-weight:700;
+    padding:11px 18px;border-radius:14px;opacity:0;pointer-events:none;
+    transition:opacity .22s,transform .22s;z-index:80;white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= 1. 겉모습: 미니게임 ================= -->
+  <section id="gameScreen" class="screen active">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud">
+      <div class="wordmark">동글이 모험</div>
+      <div class="hudRow">
+        <div class="pill"><span class="star">★</span><span class="num" id="starCount">0</span></div>
+        <div class="scoreBox">
+          <div class="pill"><span style="font-size:12.5px;color:#7C8BA0;font-weight:800">점수</span><span class="num" id="scoreNum">0</span></div>
+          <div class="bestScore" id="bestNum">최고 0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="jumpWrap">
+      <div class="jumpHint">떨어지는 별을 먹어 보세요</div>
+      <button class="jumpBtn" id="jumpBtn">점프!</button>
+    </div>
+  </section>
+
+  <!-- ================= 3. 라운지 ================= -->
+  <section id="chatScreen" class="screen">
+    <header class="chatHeader">
+      <div class="loungeName"><span class="liveDot"></span>라운지<span class="roleChip" id="roleChip" hidden>관리자</span></div>
+      <button class="gameBtn" id="backToGameBtn">게임으로</button>
+    </header>
+
+    <div class="chatTools">
+      <button class="toolBtn" id="clearMineBtn">내 화면만 비우기</button>
+      <button class="toolBtn danger" id="clearAllBtn" hidden>양쪽 모두 지우기</button>
+      <button class="toolBtn" id="changePinBtn" hidden>비밀번호 변경</button>
+    </div>
+
+    <div class="chatList" id="chatList"></div>
+
+    <form class="chatForm" id="chatForm" autocomplete="off">
+      <input class="chatInput" id="chatInput" type="text" inputmode="text" enterkeyhint="send"
+             placeholder="메시지를 입력하세요" maxlength="500" autocomplete="off">
+      <button class="sendBtn" type="submit" id="sendBtn">전송</button>
+    </form>
+  </section>
+
+  <!-- ================= 2. 비밀번호 입력 ================= -->
+  <div class="overlay hidden" id="pinLayer" role="dialog" aria-modal="true">
+    <div class="pinCard" id="pinCard">
+      <div class="pinTitle">비밀번호 입력</div>
+      <div class="pinDots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+      <div class="pinMsg" id="pinMsg"></div>
+      <div class="pinPad" id="pinPad">
+        <button class="padKey" data-key="1">1</button>
+        <button class="padKey" data-key="2">2</button>
+        <button class="padKey" data-key="3">3</button>
+        <button class="padKey" data-key="4">4</button>
+        <button class="padKey" data-key="5">5</button>
+        <button class="padKey" data-key="6">6</button>
+        <button class="padKey" data-key="7">7</button>
+        <button class="padKey" data-key="8">8</button>
+        <button class="padKey" data-key="9">9</button>
+        <button class="padKey ghost" data-key="back">지우기</button>
+        <button class="padKey" data-key="0">0</button>
+        <button class="padKey ghost" data-key="none" aria-hidden="true"></button>
+      </div>
+      <button class="pinCancel" id="pinCancelBtn">취소</button>
+    </div>
+  </div>
+
+  <!-- ================= 비밀번호 변경 (관리자) ================= -->
+  <div class="overlay hidden" id="pinChangeLayer" role="dialog" aria-modal="true">
+    <div class="sheetCard">
+      <h3>비밀번호 변경</h3>
+      <p class="sheetSub">바꿀 번호만 입력하면 됩니다. 각각 4자리 숫자.</p>
+      <div class="pinGroup">
+        <p class="groupTitle">일반 비밀번호</p>
+        <label class="field"><span>새 번호</span>
+          <input id="newUserPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        </label>
+        <label class="field"><span>한 번 더</span>
+          <input id="newUserPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        </label>
+      </div>
+      <div class="pinGroup">
+        <p class="groupTitle">관리자 비밀번호</p>
+        <label class="field"><span>새 번호</span>
+          <input id="newAdminPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        </label>
+        <label class="field"><span>한 번 더</span>
+          <input id="newAdminPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        </label>
+      </div>
+      <p class="formMsg" id="pinFormMsg"></p>
+      <div class="sheetBtns">
+        <button class="btnGhost" id="pinChangeCancel">취소</button>
+        <button class="btnSolid" id="pinChangeSave">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     동글이 모험 — 시제품 (단일 HTML)
+     1) 미니게임  2) 캐릭터 3탭 + 원 그리기 → 4자리 PIN  3) 라운지
+     서버 없이 동작하며, 채팅은 localStorage 에 보관됩니다.
+     실시간 다중 기기 채팅으로 확장할 때는 sendMessage() /
+     receiveMessage() 만 교체하면 됩니다.
+     ========================================================= */
+
+  /* ---------- 저장소 (file:// 등에서도 안전하게) ---------- */
+  const store = (function(){
+    try{
+      const t='__dg_test__';
+      window.localStorage.setItem(t,'1');
+      window.localStorage.removeItem(t);
+      return window.localStorage;
+    }catch(e){
+      const m=new Map();
+      return {
+        getItem:k=>m.has(k)?m.get(k):null,
+        setItem:(k,v)=>m.set(k,String(v)),
+        removeItem:k=>m.delete(k)
+      };
+    }
+  })();
+
+  const KEY = {
+    pinUser:  'dg_pin_user_v2',
+    pinAdmin: 'dg_pin_admin_v2',
+    msgs:     'dg_msgs_v1',
+    cleared:  'dg_cleared_v1',
+    best:     'dg_best_v1'
+  };
+
+  /* PIN 은 그대로 저장하지 않고 간단한 해시로 보관 (시제품 수준) */
+  function hashPin(pin){
+    let h = 2166136261;
+    const s = 'donggeuli|' + pin;
+    for(let i=0;i<s.length;i++){
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h>>>0).toString(36);
+  }
+
+  const DEFAULT_PIN = { user:'5647', admin:'8989' };
+
+  (function initPinStorage(){
+    if(!store.getItem(KEY.pinUser))  store.setItem(KEY.pinUser,  hashPin(DEFAULT_PIN.user));
+    if(!store.getItem(KEY.pinAdmin)) store.setItem(KEY.pinAdmin, hashPin(DEFAULT_PIN.admin));
+    // 두 번호가 같아지면 일반 번호를 기본값으로 되돌려 둔다
+    if(store.getItem(KEY.pinUser) === store.getItem(KEY.pinAdmin)){
+      store.setItem(KEY.pinUser, hashPin(DEFAULT_PIN.user));
+    }
+    if(store.getItem('dg_pin_v1')) store.removeItem('dg_pin_v1'); // 예전 단일 PIN 정리
+    // 키를 v2 로 올리면서 남은 예전 저장값 정리 (이제 초기 번호가 새로 적용된다)
+    store.removeItem('dg_pin_user_v1');
+    store.removeItem('dg_pin_admin_v1');
+  })();
+
+  /* 입력한 4자리만 보고 역할을 판별한다 (화면에 힌트 없음) */
+  function pinRole(pin){
+    if(!/^\d{4}$/.test(pin)) return null;
+    const h = hashPin(pin);
+    if(h === store.getItem(KEY.pinAdmin)) return 'admin';
+    if(h === store.getItem(KEY.pinUser))  return 'user';
+    return null;
+  }
+
+  /* 현재 역할 — 입장 전에는 null, [게임으로] 로 나가면 즉시 비워진다 */
+  let role = null;
+
+  /* ---------- 공용 ---------- */
+  const $ = id => document.getElementById(id);
+  const nowMs = () => performance.now();
+
+  function toast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._h);
+    t._h = setTimeout(()=>t.classList.remove('show'), 1800);
+  }
+
+  /* =========================================================
+     1. 게임
+     ========================================================= */
+  const gameScreen = $('gameScreen');
+  const canvas = $('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let W = 390, H = 844, DPR = 1;
+  let running = false, rafId = 0, lastTs = 0;
+
+  const game = {
+    score: 0,
+    stars: 0,
+    best: Number(store.getItem(KEY.best) || 0) || 0,
+    items: [],
+    particles: [],
+    floaters: [],
+    clouds: [],
+    flowers: [],
+    spawnTimer: 0.6,
+    elapsed: 0,
+    jumpY: 0,      // 지면 위로 뜬 높이
+    v: 0,          // 수직 속도
+    vx: 0,
+    landPulse: 0,
+    blinkAt: 2000,
+    blinkFor: 0,
+    lastJumpAt: -9999
+  };
+
+  function charRadius(){ return Math.max(34, Math.min(46, W * 0.118)); }
+  // 뛰어오르기 전, 제자리에 서 있는 기준 위치 (탭/원 제스처 판정용)
+  function charAnchor(){
+    const r = charRadius();
+    return { x: W/2, y: (H - 215) - r, r: r };
+  }
+  function charCenter(){
+    const r = charRadius();
+    const groundY = H - 215;
+    const bob = game.jumpY > 0 ? 0 : Math.sin(nowMs()/620) * 2.2;
+    return { x: W/2, y: groundY - r - game.jumpY + bob, r: r, groundY: groundY };
+  }
+
+  function resizeCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    W = Math.max(1, rect.width);
+    H = Math.max(1, rect.height);
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildDecor();
+  }
+
+  function buildDecor(){
+    // 구름
+    game.clouds = [
+      { x: W*0.18, y: H*0.16, s: 1.05, v: 7 },
+      { x: W*0.72, y: H*0.10, s: 0.78, v: 10 },
+      { x: W*0.45, y: H*0.24, s: 0.62, v: 5 }
+    ];
+    // 들꽃 자리
+    game.flowers = [];
+    for(let i=0;i<16;i++){
+      game.flowers.push({
+        x: (i + 0.5) * (W/16) + (Math.random()-0.5)*14,
+        y: H - 215 + 38 + Math.random()*74,
+        c: ['#FFF6B0','#FFD3E2','#FFFFFF','#D6F3C9'][i%4],
+        s: 2 + Math.random()*2
+      });
+    }
+    // 하늘에 반짝이는 작은 빛
+    game.skyDots = [];
+    for(let i=0;i<7;i++){
+      game.skyDots.push({
+        x: W*(0.12 + Math.random()*0.76),
+        y: H*(0.26 + Math.random()*0.30),
+        r: 2 + Math.random()*2.4,
+        ph: Math.random()*Math.PI*2
+      });
+    }
+  }
+
+  /* 별 그리기 */
+  function drawStarShape(x, y, r, rot, c1, c2){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    for(let i=0;i<10;i++){
+      const rr = (i%2===0) ? r : r*0.45;
+      const a = (Math.PI/5)*i - Math.PI/2;
+      const px = Math.cos(a)*rr, py = Math.sin(a)*rr;
+      i===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0,-r,0,r);
+    g.addColorStop(0,c1); g.addColorStop(1,c2);
+    ctx.fillStyle = g;
+    ctx.shadowColor = 'rgba(255,190,60,.6)';
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  /* 반짝이 그리기 */
+  function drawSparkleShape(x, y, r, rot, color){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(rot);
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(0,-r);
+    ctx.quadraticCurveTo(r*0.18,-r*0.18, r,0);
+    ctx.quadraticCurveTo(r*0.18, r*0.18, 0,r);
+    ctx.quadraticCurveTo(-r*0.18, r*0.18, -r,0);
+    ctx.quadraticCurveTo(-r*0.18,-r*0.18, 0,-r);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  /* 구름 */
+  function drawCloud(c){
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.scale(c.s, c.s);
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.beginPath();
+    ctx.arc(0,0,26,0,Math.PI*2);
+    ctx.arc(28,6,20,0,Math.PI*2);
+    ctx.arc(-28,7,18,0,Math.PI*2);
+    ctx.arc(6,-14,20,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* 멀리 보이는 풍경 (언덕 뒤) */
+  function drawScenery(ts){
+    const hy = H - 215;
+
+    // 먼 산
+    ctx.fillStyle = 'rgba(176,222,196,.55)';
+    ctx.beginPath();
+    ctx.moveTo(0, hy + 8);
+    ctx.quadraticCurveTo(W*0.18, hy - 66, W*0.40, hy + 4);
+    ctx.quadraticCurveTo(W*0.56, hy - 34, W*0.70, hy + 8);
+    ctx.quadraticCurveTo(W*0.86, hy - 52, W, hy + 2);
+    ctx.lineTo(W, H); ctx.lineTo(0, H);
+    ctx.closePath(); ctx.fill();
+
+    // 나무 두 그루
+    drawTree(W*0.10, hy + 12, 1, ts);
+    drawTree(W*0.90, hy + 8, 0.82, ts);
+
+    // 새 몇 마리
+    [[0.22,0.27,1.0],[0.30,0.235,0.82],[0.38,0.29,0.9]].forEach(function(b, i){
+      const x = ((b[0]*W + ts*0.010 + i*13) % (W + 70)) - 35;
+      drawBird(x, b[1]*H, b[2], ts + i*300);
+    });
+  }
+
+  function drawBird(x, y, s, ts){
+    const flap = Math.sin(ts/180) * 2.2;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(108,148,176,.45)';
+    ctx.lineWidth = 1.8*s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - 7*s, y + flap*0.3);
+    ctx.quadraticCurveTo(x - 3*s, y - 4*s - flap, x, y);
+    ctx.quadraticCurveTo(x + 3*s, y - 4*s - flap, x + 7*s, y + flap*0.3);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTree(x, baseY, s, ts){
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.scale(s, s);
+    const sway = Math.sin(ts/1400 + x) * 1.2;
+    ctx.fillStyle = '#C99B6E';
+    ctx.beginPath();
+    ctx.moveTo(-3, 0); ctx.lineTo(-2, -22); ctx.lineTo(2, -22); ctx.lineTo(3, 0);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#8FD286';
+    ctx.beginPath(); ctx.arc(sway, -30, 15, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#A8E39C';
+    ctx.beginPath(); ctx.arc(-11 + sway, -22, 11, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(12 + sway, -23, 10, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBalloon(x, y, s, ts){
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    // 바구니
+    ctx.fillStyle = '#D8A46E';
+    ctx.beginPath();
+    ctx.moveTo(-7, 21); ctx.lineTo(7, 21); ctx.lineTo(5, 30); ctx.lineTo(-5, 30);
+    ctx.closePath();
+    ctx.fill();
+    // 줄
+    ctx.strokeStyle = 'rgba(150,120,95,.55)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-6,-6); ctx.lineTo(-5, 20); ctx.moveTo(6,-6); ctx.lineTo(5, 20); ctx.stroke();
+    // 풍선
+    const g = ctx.createLinearGradient(0,-30,0,10);
+    g.addColorStop(0,'#FFC9DA');
+    g.addColorStop(0.5,'#FFD9B0');
+    g.addColorStop(1,'#BFE7CF');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, -8, 17, 21, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(0,-29); ctx.quadraticCurveTo(6,-12,0,12); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 동글이 */
+  function drawChar(cx, cy, r, ts, squash){
+    const sy = squash, sx = 1 / squash;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sx, sy);
+
+    // 그림자
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#2E6B4A';
+    ctx.beginPath();
+    ctx.ellipse(0, r*1.02/sy, r*0.82, r*0.16, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+
+    // 몸통
+    const g = ctx.createRadialGradient(-r*0.32, -r*0.42, r*0.15, 0, 0, r*1.08);
+    g.addColorStop(0, '#FFFBEF');
+    g.addColorStop(0.55, '#FFE7BE');
+    g.addColorStop(1, '#FFC98A');
+    ctx.beginPath();
+    ctx.arc(0,0,r,0,Math.PI*2);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#E8A468';
+    ctx.stroke();
+
+    // 새싹
+    ctx.save();
+    ctx.translate(0, -r);
+    ctx.strokeStyle = '#6FBF6A';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.quadraticCurveTo(1, -6, 0, -12);
+    ctx.stroke();
+    ctx.fillStyle = '#8BD98A';
+    ctx.beginPath();
+    ctx.ellipse(-7, -13, 7.5, 4.5, -0.55, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#A6E6A2';
+    ctx.beginPath();
+    ctx.ellipse(7, -15, 7, 4.2, 0.5, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+
+    // 볼
+    ctx.fillStyle = 'rgba(255,138,140,.42)';
+    ctx.beginPath(); ctx.arc(-r*0.52, r*0.14, r*0.16, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc( r*0.52, r*0.14, r*0.16, 0, Math.PI*2); ctx.fill();
+
+    // 눈
+    const blinking = (ts % 3600) > 3520 || game.blinkFor > 0;
+    ctx.fillStyle = '#4A342A';
+    if(blinking){
+      ctx.lineWidth = 3; ctx.lineCap='round'; ctx.strokeStyle='#4A342A';
+      ctx.beginPath(); ctx.moveTo(-r*0.44, -r*0.06); ctx.lineTo(-r*0.14, -r*0.06); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo( r*0.14, -r*0.06); ctx.lineTo( r*0.44, -r*0.06); ctx.stroke();
+    }else{
+      ctx.beginPath(); ctx.ellipse(-r*0.29, -r*0.06, r*0.115, r*0.145, 0, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse( r*0.29, -r*0.06, r*0.115, r*0.145, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-r*0.26, -r*0.11, r*0.045, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc( r*0.32, -r*0.11, r*0.045, 0, Math.PI*2); ctx.fill();
+    }
+
+    // 입
+    ctx.strokeStyle = '#8A5A3B';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, r*0.18, r*0.17, 0.18*Math.PI, 0.82*Math.PI);
+    ctx.stroke();
+
+    // 팔
+    ctx.fillStyle = '#FFD79E';
+    ctx.strokeStyle = '#E8A468';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(-r*0.95, r*0.16, r*0.16, r*0.23, 0.4, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse( r*0.95, r*0.16, r*0.16, r*0.23,-0.4, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+
+    // 발
+    ctx.fillStyle = '#FFD79E';
+    ctx.beginPath(); ctx.ellipse(-r*0.34, r*0.94, r*0.22, r*0.12, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse( r*0.34, r*0.94, r*0.22, r*0.12, 0, 0, Math.PI*2); ctx.fill();
+
+    ctx.restore();
+  }
+
+  function spawnItem(){
+    const type = Math.random() < 0.2 ? 'sparkle' : 'star';
+    const r = type === 'star' ? 17 : 14;
+    // 캐릭터가 점프해서 닿을 수 있는 높이대에서 등장
+    const c = charCenter();
+    const y = c.y - 168 + Math.random()*135;
+    const speed = 2.5 + Math.min(1.7, game.elapsed * 0.03) + Math.random()*0.6;
+    game.items.push({
+      type: type,
+      x: W + 34,
+      y: y,
+      r: r,
+      vx: -speed,
+      rot: Math.random()*Math.PI*2,
+      vr: (Math.random()<0.5?-1:1) * (0.02 + Math.random()*0.03)
+    });
+  }
+
+  function addFloater(x, y, text, color){
+    game.floaters.push({ x:x, y:y, text:text, life:1, color:color || '#FF9A3D' });
+  }
+
+  function burst(x, y, color){
+    for(let i=0;i<9;i++){
+      const a = Math.random()*Math.PI*2;
+      const sp = 1.2 + Math.random()*3.2;
+      game.particles.push({
+        x:x, y:y,
+        vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 0.6,
+        life:1, r: 2 + Math.random()*3, color: color
+      });
+    }
+  }
+
+  function update(dt, ts){
+    game.elapsed += dt;
+
+    // 구름
+    for(const c of game.clouds){
+      c.x -= c.v * dt * 0.06;
+      if(c.x < -70) c.x = W + 70;
+    }
+
+    // 점프 물리
+    if(game.jumpY > 0 || game.v > 0){
+      game.v -= 0.60 * dt;
+      game.jumpY += game.v * dt;
+      if(game.jumpY <= 0){
+        game.jumpY = 0;
+        game.v = 0;
+        game.landPulse = 1;
+      }
+    }
+    if(game.landPulse > 0) game.landPulse = Math.max(0, game.landPulse - dt*0.08);
+
+    // 아이템 생성
+    game.spawnTimer -= dt * (1/60);
+    if(game.spawnTimer <= 0){
+      spawnItem();
+      const gap = Math.max(0.62, 1.25 - game.elapsed*0.012);
+      game.spawnTimer = gap + Math.random()*0.45;
+    }
+
+    const c = charCenter();
+    const hitR = c.r * 0.92;
+
+    // 아이템 이동/충돌
+    for(let i=game.items.length-1;i>=0;i--){
+      const it = game.items[i];
+      it.x += it.vx * dt;
+      it.rot += it.vr * dt;
+      it.y += Math.sin((ts/300) + it.x*0.02) * 0.35 * dt;
+
+      const dx = it.x - c.x, dy = it.y - c.y;
+      if(Math.hypot(dx,dy) < hitR + it.r*0.9){
+        game.items.splice(i,1);
+        game.stars += 1;
+        const pts = it.type === 'sparkle' ? 20 : 10;
+        game.score += pts;
+        burst(it.x, it.y, it.type === 'sparkle' ? '#7CE0FF' : '#FFD24A');
+        addFloater(it.x, it.y - 12, '+' + pts);
+        if(game.score > game.best){
+          game.best = game.score;
+          store.setItem(KEY.best, String(game.best));
+        }
+        updateHud();
+        continue;
+      }
+      if(it.x < -50) game.items.splice(i,1);
+    }
+
+    // 파티클
+    for(let i=game.particles.length-1;i>=0;i--){
+      const p = game.particles[i];
+      p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 0.08*dt; p.vx *= 0.985;
+      p.life -= 0.024*dt;
+      if(p.life <= 0) game.particles.splice(i,1);
+    }
+    // 점수표
+    for(let i=game.floaters.length-1;i>=0;i--){
+      const f = game.floaters[i];
+      f.y -= 0.9*dt; f.life -= 0.016*dt;
+      if(f.life <= 0) game.floaters.splice(i,1);
+    }
+  }
+
+  function draw(ts){
+    // 하늘
+    const sky = ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0, '#B9E7FF');
+    sky.addColorStop(0.45,'#DFF5FF');
+    sky.addColorStop(0.72,'#F4FBEA');
+    sky.addColorStop(1, '#E9F7D8');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0,0,W,H);
+
+    // 해
+    ctx.save();
+    const sunX = W*0.85, sunY = H*0.19;
+    const sg = ctx.createRadialGradient(sunX,sunY,6,sunX,sunY,58);
+    sg.addColorStop(0,'rgba(255,247,196,.95)');
+    sg.addColorStop(1,'rgba(255,247,196,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(sunX,sunY,58,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#FFF3A8';
+    ctx.beginPath(); ctx.arc(sunX,sunY,24,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    for(const c of game.clouds) drawCloud(c);
+    // 하늘을 천천히 떠다니는 열기구 (장식)
+    drawBalloon(W*0.66 + Math.sin(ts/7000)*10, H*0.365 + Math.cos(ts/6200)*7, 0.95, ts);
+
+    // 하늘 반짝임
+    for(const d of (game.skyDots || [])){
+      const tw = 0.25 + 0.35*Math.abs(Math.sin(ts/900 + d.ph));
+      ctx.globalAlpha = tw;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 먼 산 · 새
+    drawScenery(ts);
+
+    // 언덕 2겹
+    const hy = H - 215;
+    ctx.fillStyle = '#C9EEB0';
+    ctx.beginPath();
+    ctx.moveTo(0, hy + 26);
+    ctx.quadraticCurveTo(W*0.28, hy - 44, W*0.58, hy + 6);
+    ctx.quadraticCurveTo(W*0.82, hy + 38, W, hy + 2);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+
+    const gg = ctx.createLinearGradient(0, hy, 0, H);
+    gg.addColorStop(0, '#A6E38F');
+    gg.addColorStop(1, '#8ED67C');
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.moveTo(0, hy + 58);
+    ctx.quadraticCurveTo(W*0.38, hy + 16, W*0.66, hy + 46);
+    ctx.quadraticCurveTo(W*0.86, hy + 66, W, hy + 40);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // 잔디 결
+    ctx.strokeStyle = 'rgba(255,255,255,.28)';
+    ctx.lineWidth = 2;
+    for(let i=0;i<7;i++){
+      const x = (i*47)%W;
+      ctx.beginPath(); ctx.moveTo(x, hy+70); ctx.lineTo(x+4, hy+58); ctx.stroke();
+    }
+    // 들꽃
+    for(const f of game.flowers){
+      ctx.fillStyle = f.c;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.s, 0, Math.PI*2); ctx.fill();
+    }
+
+    const c = charCenter();
+    const stretch = 1 + Math.min(0.16, Math.abs(game.v)*0.013) - game.landPulse*0.14;
+
+    // 캐릭터 뒤 은은한 빛 (제스처 대기 중에만)
+    if(gesture.armed){
+      const a = 0.18 + 0.10*Math.sin(ts/180);
+      const rg = ctx.createRadialGradient(c.x, c.y, c.r*0.8, c.x, c.y, c.r*2.1);
+      rg.addColorStop(0, 'rgba(255,240,150,'+a+')');
+      rg.addColorStop(1, 'rgba(255,240,150,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r*2.1, 0, Math.PI*2); ctx.fill();
+    }
+
+    drawChar(c.x, c.y, c.r, ts, stretch);
+
+    // 아이템
+    for(const it of game.items){
+      if(it.type === 'star'){
+        drawStarShape(it.x, it.y, it.r, it.rot, '#FFE47A', '#FFB02E');
+      }else{
+        drawSparkleShape(it.x, it.y, it.r, it.rot, '#8BE9FF');
+      }
+    }
+
+    // 파티클
+    for(const p of game.particles){
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r*p.life, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 점수 표시
+    ctx.textAlign = 'center';
+    ctx.font = '800 17px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    for(const f of game.floaters){
+      ctx.globalAlpha = Math.max(0, f.life);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function loop(ts){
+    if(!running) return;
+    const dt = Math.min(2.2, (ts - lastTs) / 16.67) || 1;
+    lastTs = ts;
+    update(dt, ts);
+    draw(ts);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function startGameLoop(){
+    if(running) return;
+    running = true;
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+  function stopGameLoop(){
+    running = false;
+    if(rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+
+  function updateHud(){
+    $('scoreNum').textContent = String(game.score);
+    $('starCount').textContent = String(game.stars);
+    $('bestNum').textContent = '최고 ' + game.best;
+  }
+
+  function jump(){
+    const t = nowMs();
+    if(t - game.lastJumpAt < 90) return;
+    game.lastJumpAt = t;
+    if(game.jumpY <= 0.6){
+      game.v = 13.4;
+      game.jumpY = 0.8;
+      game.landPulse = 0;
+    } else if(game.v < 4){
+      game.v = Math.max(game.v, 6.2); // 공중에서 한 번 더 살짝
+    }
+  }
+
+  $('jumpBtn').addEventListener('click', jump);
+  $('jumpBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); jump(); });
+
+  // 캐릭터 탭 → 점프 + 3연속 탭 감지
+  const gesture = {
+    taps: [],
+    armed: false,
+    armedAt: 0,
+    tracking: false,
+    total: 0,
+    samples: 0,
+    lastAngle: null,
+    startPt: null
+  };
+
+  function localPoint(e){
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function isOnChar(p){
+    const a = charAnchor();
+    const c = charCenter();
+    return Math.hypot(p.x - a.x, p.y - a.y) <= a.r * 1.8
+        || Math.hypot(p.x - c.x, p.y - c.y) <= c.r * 1.8;
+  }
+
+  function resetGesture(){
+    gesture.taps = [];
+    gesture.armed = false;
+    gesture.armedAt = 0;
+    gesture.tracking = false;
+    gesture.total = 0;
+    gesture.samples = 0;
+    gesture.lastAngle = null;
+    gesture.startPt = null;
+  }
+
+  canvas.addEventListener('pointerdown', function(e){
+    if(pinLayerOpen()) return;
+    const p = localPoint(e);
+
+    // 이미 3탭 완료 → 원 그리기 시작
+    if(gesture.armed){
+      beginCircle(p);
+      try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+      return;
+    }
+
+    if(isOnChar(p)){
+      jump();
+      const t = nowMs();
+      gesture.taps = gesture.taps.filter(x => t - x < 900);
+      gesture.taps.push(t);
+      if(gesture.taps.length >= 3){
+        gesture.taps = [];
+        armGesture();
+      }
+    }
+  });
+
+  canvas.addEventListener('pointermove', function(e){
+    if(!gesture.tracking) return;
+    const p = localPoint(e);
+    trackCircle(p);
+  });
+
+  const CIRCLE_MIN_RAD = 240 * Math.PI / 180; // 넉넉하게 240도 이상이면 성공
+
+  function endPointer(e){
+    if(!gesture.tracking) return;
+    gesture.tracking = false;
+    if(gesture.total >= CIRCLE_MIN_RAD && gesture.samples >= 6){
+      resetGesture();
+      openPin();
+    }else{
+      // 실패 → 조용히 리셋 (5초 안이면 다시 시도 가능)
+      gesture.tracking = false;
+      gesture.total = 0;
+      gesture.samples = 0;
+      gesture.lastAngle = null;
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('lostpointercapture', endPointer);
+
+  function armGesture(){
+    gesture.armed = true;
+    gesture.armedAt = nowMs();
+    gesture.total = 0;
+    gesture.samples = 0;
+    gesture.lastAngle = null;
+  }
+
+  function beginCircle(p){
+    const c = charAnchor();
+    const d = Math.hypot(p.x - c.x, p.y - c.y);
+    gesture.tracking = true;
+    gesture.total = d > 26 ? 0 : 0;
+    gesture.samples = 0;
+    gesture.lastAngle = (d > 26) ? Math.atan2(p.y - c.y, p.x - c.x) : null;
+    gesture.startPt = p;
+  }
+
+  function trackCircle(p){
+    const c = charAnchor();
+    const d = Math.hypot(p.x - c.x, p.y - c.y);
+    if(d < 26 || d > Math.max(300, W*0.95)) return; // 너무 가깝거나 멀면 무시
+    const a = Math.atan2(p.y - c.y, p.x - c.x);
+    if(gesture.lastAngle === null){ gesture.lastAngle = a; return; }
+    let delta = a - gesture.lastAngle;
+    while(delta > Math.PI) delta -= Math.PI*2;
+    while(delta < -Math.PI) delta += Math.PI*2;
+    gesture.total += Math.abs(delta);
+    gesture.samples += 1;
+    gesture.lastAngle = a;
+  }
+
+  // 5초 지나면 조용히 해제
+  setInterval(function(){
+    if(gesture.armed && !gesture.tracking && nowMs() - gesture.armedAt > 5000){
+      resetGesture();
+    }
+  }, 250);
+
+  /* =========================================================
+     2. 비밀번호 모달
+     ========================================================= */
+  const pinLayer = $('pinLayer');
+  const pinCard = $('pinCard');
+  const pinDots = $('pinDots');
+  const pinMsg = $('pinMsg');
+  let pinBuf = '';
+  let pinBusy = false;
+
+  function pinLayerOpen(){
+    return !pinLayer.classList.contains('hidden') || !$('pinChangeLayer').classList.contains('hidden');
+  }
+
+  function openPin(){
+    stopGameLoop();
+    pinBuf = '';
+    pinMsg.textContent = '';
+    pinDots.classList.remove('err');
+    renderDots();
+    pinLayer.classList.remove('hidden');
+    // 모달 자체는 게임 위에 뜨고, 배경 게임은 멈춤
+  }
+
+  function closePin(){
+    pinLayer.classList.add('hidden');
+    pinBuf = '';
+    renderDots();
+    pinMsg.textContent = '';
+    pinDots.classList.remove('err');
+    if(gameScreen.classList.contains('active')) startGameLoop();
+  }
+
+  function renderDots(){
+    const dots = pinDots.querySelectorAll('i');
+    dots.forEach((d,i)=> d.classList.toggle('on', i < pinBuf.length));
+  }
+
+  function pressKey(k){
+    if(pinBusy) return;
+    if(k === 'back'){
+      pinBuf = pinBuf.slice(0,-1);
+      pinMsg.textContent = '';
+      renderDots();
+      return;
+    }
+    if(k === 'none') return;
+    if(pinBuf.length >= 4) return;
+    pinBuf += k;
+    renderDots();
+    if(pinBuf.length === 4) setTimeout(submitPin, 110);
+  }
+
+  function submitPin(){
+    if(pinBusy) return;
+    pinBusy = true;
+    const who = pinRole(pinBuf);
+    if(who){
+      role = who;
+      closePin();
+      openChat();
+    }else{
+      pinDots.classList.add('err');
+      pinCard.classList.add('shake');
+      pinMsg.textContent = '다시 확인해 주세요';
+      setTimeout(function(){
+        pinCard.classList.remove('shake');
+        pinDots.classList.remove('err');
+        pinBuf = '';
+        renderDots();
+        pinBusy = false;
+      }, 460);
+      return;
+    }
+    setTimeout(()=>{ pinBusy = false; }, 200);
+  }
+
+  $('pinPad').addEventListener('click', function(e){
+    const b = e.target.closest('[data-key]');
+    if(!b) return;
+    pressKey(b.getAttribute('data-key'));
+  });
+
+  $('pinCancelBtn').addEventListener('click', closePin);
+
+  // 키보드 입력(데스크톱 테스트용)
+  document.addEventListener('keydown', function(e){
+    if(pinLayer.classList.contains('hidden')) return;
+    if(/^[0-9]$/.test(e.key)) pressKey(e.key);
+    else if(e.key === 'Backspace') pressKey('back');
+    else if(e.key === 'Escape') closePin();
+  });
+
+  /* =========================================================
+     3. 라운지 (채팅)
+     ========================================================= */
+  const chatScreen = $('chatScreen');
+  const chatList = $('chatList');
+  const chatInput = $('chatInput');
+  let messages = [];
+  let replyTimer = null;
+  let typingEl = null;
+
+  const DEMO_REPLIES = [
+    'ㅎㅎ 그러니까 말이야',
+    '오늘 하루는 좀 어땠어?',
+    '응, 나도 그렇게 생각했어',
+    '잠깐만, 지금 확인해 볼게',
+    '좋아! 그렇게 하자',
+    '그 얘기 더 들려줘',
+    '나도 궁금했던 부분이야',
+    '고마워, 잘 챙길게',
+    '지금은 조금 바빠. 이따 다시 연락할게',
+    '그래, 조심히 들어가',
+    '방금 봤어. 완전 좋다 👍',
+    '내일 시간 괜찮아?'
+  ];
+
+  /* --- 공유 대화 저장/불러오기 (양쪽이 같은 sharedMessages 를 본다) --- */
+  function loadMessages(){
+    try{
+      const raw = store.getItem(KEY.msgs);
+      messages = raw ? JSON.parse(raw) : [];
+      if(!Array.isArray(messages)) messages = [];
+    }catch(e){ messages = []; }
+  }
+  function saveMessages(){
+    try{ store.setItem(KEY.msgs, JSON.stringify(messages.slice(-200))); }catch(e){}
+  }
+
+  /* --- 역할별 '내 화면만 비우기' 시각 --- */
+  let clearedAt = { user:0, admin:0 };
+  function loadCleared(){
+    try{
+      const o = JSON.parse(store.getItem(KEY.cleared) || '{}') || {};
+      clearedAt = { user: Number(o.user) || 0, admin: Number(o.admin) || 0 };
+    }catch(e){ clearedAt = { user:0, admin:0 }; }
+  }
+  function saveCleared(){
+    try{ store.setItem(KEY.cleared, JSON.stringify(clearedAt)); }catch(e){}
+  }
+
+  /* 내 화면만 비우기: 이 역할의 시각만 갱신 (공유 대화는 그대로) */
+  function clearMine(){
+    if(!role) return;
+    clearedAt[role] = Date.now();
+    saveCleared();
+  }
+
+  /* 양쪽 모두 지우기: 공유 대화 자체를 비운다 */
+  function clearBoth(){
+    messages = [];
+    saveMessages();
+    clearedAt = { user:0, admin:0 };
+    saveCleared();
+  }
+
+  /* 지금 역할 화면에 보이는 메시지 */
+  function visibleMessages(){
+    const since = (role && clearedAt[role]) || 0;
+    return messages.filter(function(m){ return (m.t || 0) > since; });
+  }
+
+  function timeStr(t){
+    const d = new Date(t);
+    let h = d.getHours(), m = d.getMinutes();
+    const ap = h < 12 ? '오전' : '오후';
+    h = h % 12; if(h === 0) h = 12;
+    return ap + ' ' + h + ':' + String(m).padStart(2,'0');
+  }
+
+  function renderMessage(msg){
+    const el = document.createElement('div');
+    const mine = msg.by ? (msg.by === role) : (msg.from === 'me');
+    el.className = 'msg ' + (mine ? 'me' : 'other');
+    el.dataset.id = msg.id;
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    b.textContent = msg.text;
+    const m = document.createElement('div');
+    m.className = 'meta';
+    m.textContent = timeStr(msg.t);
+    el.appendChild(b);
+    el.appendChild(m);
+    chatList.appendChild(el);
+    return el;
+  }
+
+  function renderAll(){
+    typingEl = null;
+    chatList.innerHTML = '';
+    const vis = visibleMessages();
+    if(vis.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'emptyState';
+      empty.textContent = (role === 'admin' ? '관리자로 입장했습니다.' : '아직 나눈 대화가 없어요.') + '\n아래에 첫 메시지를 남겨 보세요.';
+      chatList.appendChild(empty);
+    }else{
+      const day = document.createElement('div');
+      day.className = 'dayDivider';
+      day.textContent = '오늘';
+      chatList.appendChild(day);
+      vis.forEach(renderMessage);
+    }
+    scrollToBottom(true);
+  }
+
+  function scrollToBottom(smooth){
+    requestAnimationFrame(function(){
+      chatList.scrollTo({ top: chatList.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    });
+  }
+
+  /* --- 송수신 (확장 지점) ---
+     실시간 연동 시:
+       sendMessage() 안에서 상대 기기로 전송,
+       receiveMessage() 를 소켓/DB 수신 콜백에 연결.
+     지금은 같은 기기에서 데모 답장을 만들어 줍니다. */
+  function sendMessage(text){
+    const clean = String(text || '').trim();
+    if(!clean) return;
+    const msg = { id: 'm' + Date.now() + Math.random().toString(36).slice(2,6), by: role || 'user', text: clean, t: Date.now() };
+    messages.push(msg);
+    saveMessages();
+    renderAll();
+    scrollToBottom();
+    scheduleDemoReply(clean);
+  }
+
+  function receiveMessage(text){
+    const msg = { id: 'r' + Date.now() + Math.random().toString(36).slice(2,6), by: 'bot', text: text, t: Date.now() };
+    messages.push(msg);
+    saveMessages();
+    renderAll();
+    scrollToBottom();
+  }
+
+  function showTyping(){
+    hideTyping();
+    typingEl = document.createElement('div');
+    typingEl.className = 'msg other typing';
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    for(let i=0;i<3;i++){
+      const d = document.createElement('span');
+      d.className = 'dot';
+      b.appendChild(d);
+    }
+    typingEl.appendChild(b);
+    chatList.appendChild(typingEl);
+    scrollToBottom();
+  }
+
+  function hideTyping(){
+    if(typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
+    typingEl = null;
+  }
+
+  function scheduleDemoReply(myText){
+    if(replyTimer) clearTimeout(replyTimer);
+    const think = 520 + Math.random()*180;   // 0.5~0.7초 뒤부터 입력 중 표시
+    const typingDelay = 300;                 // 총 0.8~1.0초에 답장 도착
+    setTimeout(showTyping, Math.min(260, think*0.4));
+    replyTimer = setTimeout(function(){
+      let reply = DEMO_REPLIES[Math.floor(Math.random()*DEMO_REPLIES.length)];
+      if(/안녕|반가|하이/.test(myText)) reply = '안녕! 잘 지냈어?';
+      else if(/고마|땡큐|thank/i.test(myText)) reply = '별말을 ㅎㅎ';
+      else if(/\?$/.test(myText.trim())) reply = '음, 좋은 것 같아. 너는 어떻게 생각해?';
+      receiveMessage(reply, 'other');
+      replyTimer = null;
+    }, think + typingDelay);
+  }
+
+  /* --- 화면 전환 --- */
+  function applyRoleUI(){
+    const isAdmin = (role === 'admin');
+    $('roleChip').hidden = !isAdmin;
+    $('clearAllBtn').hidden = !isAdmin;
+    $('changePinBtn').hidden = !isAdmin;
+    chatScreen.classList.toggle('is-admin', isAdmin);
+    /* 역할에 맞는 버튼 라벨로 다시 맞춘다 */
+    resetMineBtn();
+    resetAllBtn();
+  }
+
+  function openChat(){
+    resetGesture();
+    stopGameLoop();
+    gameScreen.classList.remove('active');
+    chatScreen.classList.add('active');
+    applyRoleUI();
+    loadCleared();
+    loadMessages();
+    renderAll();
+    setTimeout(function(){ if(window.innerWidth > 700) chatInput.focus(); }, 250);
+  }
+
+  function backToGame(){
+    hideTyping();
+    if(replyTimer){ clearTimeout(replyTimer); replyTimer = null; }
+    role = null;                 // 역할과 잠금 상태를 즉시 비운다
+    resetMineBtn();
+    resetAllBtn();
+    $('pinChangeLayer').classList.add('hidden');
+    $('pinFormMsg').textContent = '';
+    applyRoleUI();
+    chatScreen.classList.remove('active');
+    gameScreen.classList.add('active');
+    resetGesture();
+    requestAnimationFrame(function(){
+      resizeCanvas();
+      startGameLoop();
+    });
+  }
+
+  $('backToGameBtn').addEventListener('click', backToGame);
+
+  $('chatForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const v = chatInput.value;
+    chatInput.value = '';
+    chatInput.blur();
+    sendMessage(v);
+  });
+
+  /* --- 대화 비우기: 두 번 눌러 확인 --- */
+  function makeConfirm(btn, normalLabel, armLabel, action){
+    let armedAt = 0;
+    /* 라벨은 역할에 따라 달라질 수 있으므로 함수도 받는다 */
+    function labelOf(v){ return (typeof v === 'function') ? v() : v; }
+    function reset(){
+      armedAt = 0;
+      if(btn._t) clearTimeout(btn._t);
+      btn.textContent = labelOf(normalLabel);
+      btn.classList.remove('armed');
+    }
+    btn.addEventListener('click', function(){
+      if(!armedAt || nowMs() - armedAt > 3000){
+        armedAt = nowMs();
+        btn.textContent = labelOf(armLabel);
+        btn.classList.add('armed');
+        if(btn._t) clearTimeout(btn._t);
+        btn._t = setTimeout(reset, 3000);
+        return;
+      }
+      reset();
+      action();
+    });
+    return reset;
+  }
+
+  /* 일반 사용자에게는 '대화 모두 지우기'로 보인다 (동작은 내 화면만 비우기 그대로) */
+  function clearMineLabel(){ return role === 'admin' ? '내 화면만 비우기' : '대화 모두 지우기'; }
+  function clearMineArmLabel(){ return role === 'admin' ? '정말 비울까요?' : '정말 모두 지울까요?'; }
+
+  const resetMineBtn = makeConfirm($('clearMineBtn'), clearMineLabel, clearMineArmLabel, function(){
+    const asAdmin = (role === 'admin');
+    if(!role) return;
+    clearMine();
+    renderAll();
+    toast(asAdmin ? '내 화면에서만 비웠습니다' : '대화를 모두 지웠습니다');
+  });
+
+  const resetAllBtn = makeConfirm($('clearAllBtn'), '양쪽 모두 지우기', '정말 모두 지울까요?', function(){
+    if(role !== 'admin') return;
+    clearBoth();
+    renderAll();
+    toast('양쪽 대화를 모두 지웠습니다');
+  });
+
+  /* --- 비밀번호 변경 (관리자 전용) --- */
+  const pinChangeLayer = $('pinChangeLayer');
+  const pinFormMsg = $('pinFormMsg');
+  const PIN_FIELDS = ['newUserPin','newUserPin2','newAdminPin','newAdminPin2'];
+
+  $('changePinBtn').addEventListener('click', function(){
+    PIN_FIELDS.forEach(function(id){ $(id).value = ''; });
+    pinFormMsg.textContent = '';
+    pinFormMsg.classList.remove('ok');
+    pinChangeLayer.classList.remove('hidden');
+    setTimeout(function(){ $('newUserPin').focus(); }, 120);
+  });
+
+  $('pinChangeCancel').addEventListener('click', function(){
+    pinChangeLayer.classList.add('hidden');
+  });
+
+  $('pinChangeSave').addEventListener('click', function(){
+    const u  = $('newUserPin').value.trim(),  u2 = $('newUserPin2').value.trim();
+    const a  = $('newAdminPin').value.trim(), a2 = $('newAdminPin2').value.trim();
+    const wantUser  = !!(u || u2);
+    const wantAdmin = !!(a || a2);
+    pinFormMsg.classList.remove('ok');
+    if(!wantUser && !wantAdmin){ pinFormMsg.textContent = '바꿀 비밀번호를 입력해 주세요'; return; }
+    if(wantUser && (!/^\d{4}$/.test(u) || u !== u2)){
+      pinFormMsg.textContent = '일반 비밀번호를 4자리 숫자로 똑같이 입력해 주세요'; return;
+    }
+    if(wantAdmin && (!/^\d{4}$/.test(a) || a !== a2)){
+      pinFormMsg.textContent = '관리자 비밀번호를 4자리 숫자로 똑같이 입력해 주세요'; return;
+    }
+    const nextUser  = wantUser  ? hashPin(u) : store.getItem(KEY.pinUser);
+    const nextAdmin = wantAdmin ? hashPin(a) : store.getItem(KEY.pinAdmin);
+    if(nextUser === nextAdmin){
+      pinFormMsg.textContent = '일반 비밀번호와 관리자 비밀번호는 같을 수 없습니다'; return;
+    }
+    if(wantUser)  store.setItem(KEY.pinUser, nextUser);
+    if(wantAdmin) store.setItem(KEY.pinAdmin, nextAdmin);
+    pinFormMsg.textContent = '변경되었습니다';
+    pinFormMsg.classList.add('ok');
+    setTimeout(function(){
+      pinChangeLayer.classList.add('hidden');
+      toast('비밀번호를 바꿨습니다');
+    }, 700);
+  });
+
+  // 숫자만 입력되게
+  PIN_FIELDS.forEach(function(id){
+    $(id).addEventListener('input', function(){
+      this.value = this.value.replace(/\D/g,'').slice(0,4);
+    });
+  });
+
+  /* =========================================================
+     시작
+     ========================================================= */
+  window.addEventListener('resize', function(){
+    if(gameScreen.classList.contains('active')) resizeCanvas();
+  });
+  window.addEventListener('orientationchange', function(){
+    setTimeout(function(){ if(gameScreen.classList.contains('active')) resizeCanvas(); }, 250);
+  });
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden) stopGameLoop();
+    else if(gameScreen.classList.contains('active') && pinLayer.classList.contains('hidden') && pinChangeLayer.classList.contains('hidden')) startGameLoop();
+  });
+  // 화면 넘김/당겨서 새로고침 방지 (게임 화면)
+  gameScreen.addEventListener('touchmove', function(e){
+    if(e.cancelable) e.preventDefault();
+  }, { passive:false });
+  document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
+
+  resizeCanvas();
+  updateHud();
+  startGameLoop();
+
+  // 검증용 상태 노출 (UI에는 영향 없음)
+  window.__dg = {
+    get screen(){ return chatScreen.classList.contains('active') ? 'chat' : 'game'; },
+    get armed(){ return gesture.armed; },
+    get tracking(){ return gesture.tracking; },
+    get circleAngle(){ return gesture.total; },
+    get char(){ const c = charCenter(); return { x:c.x, y:c.y, r:c.r }; },
+    get jumpY(){ return game.jumpY; },
+    get score(){ return game.score; },
+    get stars(){ return game.stars; },
+    get pinOpen(){ return !pinLayer.classList.contains('hidden'); },
+    get pinChangeOpen(){ return !pinChangeLayer.classList.contains('hidden'); },
+    get messages(){ return messages.slice(); },
+    get role(){ return role; },
+    get clearedAt(){ return { user: clearedAt.user, admin: clearedAt.admin }; },
+    get visibleCount(){ return visibleMessages().length; },
+    get pins(){ return { user: store.getItem(KEY.pinUser), admin: store.getItem(KEY.pinAdmin) }; },
+    get pinBusy(){ return pinBusy; },
+    get items(){ return game.items.map(i=>({x:i.x,y:i.y,type:i.type})); }
+  };
+})();
+</script>
+</body>
+</html>
