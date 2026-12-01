@@ -207,10 +207,6 @@
   .dayDivider{align-self:center;font-size:11.5px;font-weight:800;color:#94A1B4;
     background:rgba(255,255,255,.92);padding:4px 13px;border-radius:999px;
     border:1px solid #E9EDF4;margin:2px 0 4px}
-  .typing .bubble{display:flex;gap:5px;align-items:center;height:20px}
-  .typing .dot{width:7px;height:7px;border-radius:50%;background:#B9C4D4;animation:bounce 1s infinite}
-  .typing .dot:nth-child(2){animation-delay:.15s}
-  .typing .dot:nth-child(3){animation-delay:.3s}
   @keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.6}30%{transform:translateY(-5px);opacity:1}}
 
   .chatForm{
@@ -372,16 +368,17 @@
   <div class="toast" id="toast"></div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
 (function(){
   "use strict";
 
   /* =========================================================
-     동글이 모험 — 시제품 (단일 HTML)
+     동글이 모험 v2
      1) 미니게임  2) 캐릭터 3탭 + 원 그리기 → 4자리 PIN  3) 라운지
-     서버 없이 동작하며, 채팅은 localStorage 에 보관됩니다.
-     실시간 다중 기기 채팅으로 확장할 때는 sendMessage() /
-     receiveMessage() 만 교체하면 됩니다.
+     라운지 대화와 비밀번호는 Firebase Realtime Database(lounge/)에
+     보관되어 기기끼리 실시간으로 오갑니다.
      ========================================================= */
 
   /* ---------- 저장소 (file:// 등에서도 안전하게) ---------- */
@@ -402,14 +399,11 @@
   })();
 
   const KEY = {
-    pinUser:  'dg_pin_user_v2',
-    pinAdmin: 'dg_pin_admin_v2',
-    msgs:     'dg_msgs_v1',
     cleared:  'dg_cleared_v1',
     best:     'dg_best_v1'
   };
 
-  /* PIN 은 그대로 저장하지 않고 간단한 해시로 보관 (시제품 수준) */
+  /* PIN 은 그대로 두지 않고 간단한 해시로 다룬다 (시제품 수준) */
   function hashPin(pin){
     let h = 2166136261;
     const s = 'donggeuli|' + pin;
@@ -421,26 +415,69 @@
   }
 
   const DEFAULT_PIN = { user:'5647', admin:'8989' };
+  const DEFAULT_HASH = { user: hashPin(DEFAULT_PIN.user), admin: hashPin(DEFAULT_PIN.admin) };
 
-  (function initPinStorage(){
-    if(!store.getItem(KEY.pinUser))  store.setItem(KEY.pinUser,  hashPin(DEFAULT_PIN.user));
-    if(!store.getItem(KEY.pinAdmin)) store.setItem(KEY.pinAdmin, hashPin(DEFAULT_PIN.admin));
-    // 두 번호가 같아지면 일반 번호를 기본값으로 되돌려 둔다
-    if(store.getItem(KEY.pinUser) === store.getItem(KEY.pinAdmin)){
-      store.setItem(KEY.pinUser, hashPin(DEFAULT_PIN.user));
+  /* 이 기기에 남아 있던 예전 시제품 저장값 정리
+     (비밀번호와 대화는 이제 서버 lounge/ 가 기준) */
+  ['dg_pin_v1','dg_pin_user_v1','dg_pin_admin_v1','dg_pin_user_v2','dg_pin_admin_v2','dg_msgs_v1']
+    .forEach(function(k){ store.removeItem(k); });
+
+  /* =========================================================
+     Firebase Realtime Database
+     ========================================================= */
+  const firebaseConfig = {
+    apiKey: "AIzaSyAUHpfdzpEWYQCMT6IqwuxO4_CzL0XNb0c",
+    authDomain: "donggeuli-b10d3.firebaseapp.com",
+    databaseURL: "https://donggeuli-b10d3-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "donggeuli-b10d3",
+    storageBucket: "donggeuli-b10d3.firebasestorage.app",
+    messagingSenderId: "788793418250",
+    appId: "1:788793418250:web:ff7caca8b9575c2ffa35f3"
+  };
+
+  let fbReady = false, fbError = '';
+  let messagesRef = null, pinsRef = null;
+
+  try{
+    if(!window.firebase || typeof window.firebase.initializeApp !== 'function'){
+      throw new Error('Firebase SDK를 불러오지 못했습니다');
     }
-    if(store.getItem('dg_pin_v1')) store.removeItem('dg_pin_v1'); // 예전 단일 PIN 정리
-    // 키를 v2 로 올리면서 남은 예전 저장값 정리 (이제 초기 번호가 새로 적용된다)
-    store.removeItem('dg_pin_user_v1');
-    store.removeItem('dg_pin_admin_v1');
-  })();
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    messagesRef = db.ref('lounge/messages');
+    pinsRef     = db.ref('lounge/pins');
+    fbReady = true;
+  }catch(e){
+    fbError = (e && e.message) || '연결하지 못했습니다';
+  }
+
+  /* 서버에 저장된 비밀번호 해시값 (없으면 기본값 사용) */
+  let remotePins = null;
+
+  function effectivePins(){
+    return {
+      userHash:  (remotePins && remotePins.userHash)  || DEFAULT_HASH.user,
+      adminHash: (remotePins && remotePins.adminHash) || DEFAULT_HASH.admin
+    };
+  }
+
+  /* 다른 기기에서 바꾼 비밀번호도 바로 반영되도록 서버 값을 계속 듣는다 */
+  if(pinsRef){
+    pinsRef.on('value', function(snap){
+      const v = snap.val();
+      remotePins = (v && (v.userHash || v.adminHash))
+        ? { userHash: v.userHash || null, adminHash: v.adminHash || null }
+        : null;
+    }, function(){ /* 읽지 못하면 기본값을 그대로 쓴다 */ });
+  }
 
   /* 입력한 4자리만 보고 역할을 판별한다 (화면에 힌트 없음) */
   function pinRole(pin){
     if(!/^\d{4}$/.test(pin)) return null;
     const h = hashPin(pin);
-    if(h === store.getItem(KEY.pinAdmin)) return 'admin';
-    if(h === store.getItem(KEY.pinUser))  return 'user';
+    const p = effectivePins();
+    if(h === p.adminHash) return 'admin';
+    if(h === p.userHash)  return 'user';
     return null;
   }
 
@@ -1261,43 +1298,48 @@
   });
 
   /* =========================================================
-     3. 라운지 (채팅)
+     3. 라운지 (채팅) — Firebase Realtime Database
      ========================================================= */
   const chatScreen = $('chatScreen');
   const chatList = $('chatList');
   const chatInput = $('chatInput');
-  let messages = [];
-  let replyTimer = null;
-  let typingEl = null;
 
-  const DEMO_REPLIES = [
-    'ㅎㅎ 그러니까 말이야',
-    '오늘 하루는 좀 어땠어?',
-    '응, 나도 그렇게 생각했어',
-    '잠깐만, 지금 확인해 볼게',
-    '좋아! 그렇게 하자',
-    '그 얘기 더 들려줘',
-    '나도 궁금했던 부분이야',
-    '고마워, 잘 챙길게',
-    '지금은 조금 바빠. 이따 다시 연락할게',
-    '그래, 조심히 들어가',
-    '방금 봤어. 완전 좋다 👍',
-    '내일 시간 괜찮아?'
-  ];
+  let messages = [];        // 서버에서 받아 둔 대화 (오래된 것부터)
+  let chatAttached = false; // 지금 이 화면이 대화를 듣고 있는지
 
-  /* --- 공유 대화 저장/불러오기 (양쪽이 같은 sharedMessages 를 본다) --- */
-  function loadMessages(){
-    try{
-      const raw = store.getItem(KEY.msgs);
-      messages = raw ? JSON.parse(raw) : [];
-      if(!Array.isArray(messages)) messages = [];
-    }catch(e){ messages = []; }
+  /* --- 실시간 수신: 라운지에 들어와 있는 동안만 서버를 듣는다 --- */
+  function attachMessages(){
+    if(!messagesRef || chatAttached) return;
+    chatAttached = true;
+    messagesRef.on('value', function(snap){
+      const out = [];
+      snap.forEach(function(child){
+        const v = child.val() || {};
+        const text = String(v.text == null ? '' : v.text);
+        if(!text) return;
+        out.push({
+          id: child.key,
+          senderRole: (v.senderRole === 'admin') ? 'admin' : 'user',
+          text: text,
+          ts: Number(v.ts) || 0
+        });
+      });
+      out.sort(function(a,b){ return a.ts - b.ts; });
+      messages = out.slice(-300);
+      renderAll();
+      scrollToBottom(true);
+    }, function(){
+      toast('대화를 불러오지 못했습니다');
+    });
   }
-  function saveMessages(){
-    try{ store.setItem(KEY.msgs, JSON.stringify(messages.slice(-200))); }catch(e){}
+
+  function detachMessages(){
+    if(!messagesRef || !chatAttached) return;
+    chatAttached = false;
+    messagesRef.off('value');
   }
 
-  /* --- 역할별 '내 화면만 비우기' 시각 --- */
+  /* --- 역할별 '내 화면만 비우기' 시각 (이 기기의 localStorage 에만 둔다) --- */
   let clearedAt = { user:0, admin:0 };
   function loadCleared(){
     try{
@@ -1309,25 +1351,30 @@
     try{ store.setItem(KEY.cleared, JSON.stringify(clearedAt)); }catch(e){}
   }
 
-  /* 내 화면만 비우기: 이 역할의 시각만 갱신 (공유 대화는 그대로) */
+  /* 내 화면만 비우기: 이 역할의 시각만 갱신한다.
+     서버(lounge/messages)는 절대 건드리지 않는다. */
   function clearMine(){
-    if(!role) return;
+    if(!role) return false;
     clearedAt[role] = Date.now();
     saveCleared();
+    return true;
   }
 
-  /* 양쪽 모두 지우기: 공유 대화 자체를 비운다 */
+  /* 양쪽 모두 지우기(관리자 전용): 서버의 대화 자체를 비운다. */
   function clearBoth(){
-    messages = [];
-    saveMessages();
+    if(!messagesRef) return false;
     clearedAt = { user:0, admin:0 };
     saveCleared();
+    messages = [];
+    renderAll();
+    messagesRef.remove().catch(function(){ toast('지우지 못했습니다'); });
+    return true;
   }
 
   /* 지금 역할 화면에 보이는 메시지 */
   function visibleMessages(){
     const since = (role && clearedAt[role]) || 0;
-    return messages.filter(function(m){ return (m.t || 0) > since; });
+    return messages.filter(function(m){ return (m.ts || 0) > since; });
   }
 
   function timeStr(t){
@@ -1338,9 +1385,20 @@
     return ap + ' ' + h + ':' + String(m).padStart(2,'0');
   }
 
+  function dayKey(ts){
+    const d = new Date(ts);
+    return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+  }
+  function dayLabel(ts){
+    const d = new Date(ts);
+    if(dayKey(ts) === dayKey(Date.now())) return '오늘';
+    return (d.getMonth()+1) + '월 ' + d.getDate() + '일';
+  }
+
   function renderMessage(msg){
     const el = document.createElement('div');
-    const mine = msg.by ? (msg.by === role) : (msg.from === 'me');
+    /* 내 역할과 보낸 사람이 같으면 오른쪽, 다르면 왼쪽 */
+    const mine = (msg.senderRole === role);
     el.className = 'msg ' + (mine ? 'me' : 'other');
     el.dataset.id = msg.id;
     const b = document.createElement('div');
@@ -1348,30 +1406,58 @@
     b.textContent = msg.text;
     const m = document.createElement('div');
     m.className = 'meta';
-    m.textContent = timeStr(msg.t);
+    m.textContent = timeStr(msg.ts);
     el.appendChild(b);
     el.appendChild(m);
     chatList.appendChild(el);
     return el;
   }
 
+  /* 이미 그린 메시지는 그대로 두고 새로 온 것만 덧붙인다
+     (목록 구조가 달라지면 — 비우기 등 — 처음부터 다시 그린다) */
+  let renderedIds = [];
+  let renderedDay = '';
+
   function renderAll(){
-    typingEl = null;
-    chatList.innerHTML = '';
     const vis = visibleMessages();
+
     if(vis.length === 0){
+      chatList.innerHTML = '';
+      renderedIds = [];
+      renderedDay = '';
       const empty = document.createElement('div');
       empty.className = 'emptyState';
       empty.textContent = (role === 'admin' ? '관리자로 입장했습니다.' : '아직 나눈 대화가 없어요.') + '\n아래에 첫 메시지를 남겨 보세요.';
       chatList.appendChild(empty);
-    }else{
-      const day = document.createElement('div');
-      day.className = 'dayDivider';
-      day.textContent = '오늘';
-      chatList.appendChild(day);
-      vis.forEach(renderMessage);
+      return;
     }
-    scrollToBottom(true);
+
+    const ids = vis.map(function(m){ return m.id; });
+    let samePrefix = (renderedIds.length <= ids.length);
+    if(samePrefix){
+      for(let i=0;i<renderedIds.length;i++){
+        if(renderedIds[i] !== ids[i]){ samePrefix = false; break; }
+      }
+    }
+    if(!samePrefix){
+      chatList.innerHTML = '';
+      renderedIds = [];
+      renderedDay = '';
+    }
+
+    for(let i=renderedIds.length;i<vis.length;i++){
+      const msg = vis[i];
+      const dk = dayKey(msg.ts);
+      if(dk !== renderedDay){
+        const day = document.createElement('div');
+        day.className = 'dayDivider';
+        day.textContent = dayLabel(msg.ts);
+        chatList.appendChild(day);
+        renderedDay = dk;
+      }
+      renderMessage(msg);
+      renderedIds.push(msg.id);
+    }
   }
 
   function scrollToBottom(smooth){
@@ -1380,64 +1466,21 @@
     });
   }
 
-  /* --- 송수신 (확장 지점) ---
-     실시간 연동 시:
-       sendMessage() 안에서 상대 기기로 전송,
-       receiveMessage() 를 소켓/DB 수신 콜백에 연결.
-     지금은 같은 기기에서 데모 답장을 만들어 줍니다. */
+  /* --- 송신: 서버 lounge/messages 에 쌓이고, 양쪽 기기가 실시간으로 받는다 --- */
   function sendMessage(text){
     const clean = String(text || '').trim();
-    if(!clean) return;
-    const msg = { id: 'm' + Date.now() + Math.random().toString(36).slice(2,6), by: role || 'user', text: clean, t: Date.now() };
-    messages.push(msg);
-    saveMessages();
-    renderAll();
-    scrollToBottom();
-    scheduleDemoReply(clean);
-  }
-
-  function receiveMessage(text){
-    const msg = { id: 'r' + Date.now() + Math.random().toString(36).slice(2,6), by: 'bot', text: text, t: Date.now() };
-    messages.push(msg);
-    saveMessages();
-    renderAll();
-    scrollToBottom();
-  }
-
-  function showTyping(){
-    hideTyping();
-    typingEl = document.createElement('div');
-    typingEl.className = 'msg other typing';
-    const b = document.createElement('div');
-    b.className = 'bubble';
-    for(let i=0;i<3;i++){
-      const d = document.createElement('span');
-      d.className = 'dot';
-      b.appendChild(d);
+    if(!clean || !role) return;
+    if(!messagesRef){
+      toast('연결되지 않아 보내지 못했습니다');
+      return;
     }
-    typingEl.appendChild(b);
-    chatList.appendChild(typingEl);
-    scrollToBottom();
-  }
-
-  function hideTyping(){
-    if(typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
-    typingEl = null;
-  }
-
-  function scheduleDemoReply(myText){
-    if(replyTimer) clearTimeout(replyTimer);
-    const think = 520 + Math.random()*180;   // 0.5~0.7초 뒤부터 입력 중 표시
-    const typingDelay = 300;                 // 총 0.8~1.0초에 답장 도착
-    setTimeout(showTyping, Math.min(260, think*0.4));
-    replyTimer = setTimeout(function(){
-      let reply = DEMO_REPLIES[Math.floor(Math.random()*DEMO_REPLIES.length)];
-      if(/안녕|반가|하이/.test(myText)) reply = '안녕! 잘 지냈어?';
-      else if(/고마|땡큐|thank/i.test(myText)) reply = '별말을 ㅎㅎ';
-      else if(/\?$/.test(myText.trim())) reply = '음, 좋은 것 같아. 너는 어떻게 생각해?';
-      receiveMessage(reply, 'other');
-      replyTimer = null;
-    }, think + typingDelay);
+    messagesRef.push({
+      senderRole: role,
+      text: clean.slice(0, 500),
+      ts: Date.now()
+    }).catch(function(){
+      toast('보내지 못했습니다. 잠시 뒤 다시 시도해 주세요');
+    });
   }
 
   /* --- 화면 전환 --- */
@@ -1459,14 +1502,22 @@
     chatScreen.classList.add('active');
     applyRoleUI();
     loadCleared();
-    loadMessages();
+    messages = [];
+    renderedIds = [];
+    renderedDay = '';
     renderAll();
+    attachMessages();
+    if(!fbReady) toast('서버에 연결하지 못했습니다');
     setTimeout(function(){ if(window.innerWidth > 700) chatInput.focus(); }, 250);
   }
 
   function backToGame(){
-    hideTyping();
-    if(replyTimer){ clearTimeout(replyTimer); replyTimer = null; }
+    detachMessages();
+    /* 게임 화면에는 대화 흔적을 남기지 않는다 */
+    messages = [];
+    renderedIds = [];
+    renderedDay = '';
+    chatList.innerHTML = '';
     role = null;                 // 역할과 잠금 상태를 즉시 비운다
     resetMineBtn();
     resetAllBtn();
@@ -1524,16 +1575,14 @@
 
   const resetMineBtn = makeConfirm($('clearMineBtn'), clearMineLabel, clearMineArmLabel, function(){
     const asAdmin = (role === 'admin');
-    if(!role) return;
-    clearMine();
+    if(!clearMine()) return;
     renderAll();
     toast(asAdmin ? '내 화면에서만 비웠습니다' : '대화를 모두 지웠습니다');
   });
 
   const resetAllBtn = makeConfirm($('clearAllBtn'), '양쪽 모두 지우기', '정말 모두 지울까요?', function(){
     if(role !== 'admin') return;
-    clearBoth();
-    renderAll();
+    if(!clearBoth()){ toast('서버에 연결되지 않았습니다'); return; }
     toast('양쪽 대화를 모두 지웠습니다');
   });
 
@@ -1567,19 +1616,29 @@
     if(wantAdmin && (!/^\d{4}$/.test(a) || a !== a2)){
       pinFormMsg.textContent = '관리자 비밀번호를 4자리 숫자로 똑같이 입력해 주세요'; return;
     }
-    const nextUser  = wantUser  ? hashPin(u) : store.getItem(KEY.pinUser);
-    const nextAdmin = wantAdmin ? hashPin(a) : store.getItem(KEY.pinAdmin);
-    if(nextUser === nextAdmin){
+    const now = effectivePins();
+    const next = {
+      userHash:  wantUser  ? hashPin(u) : now.userHash,
+      adminHash: wantAdmin ? hashPin(a) : now.adminHash
+    };
+    if(next.userHash === next.adminHash){
       pinFormMsg.textContent = '일반 비밀번호와 관리자 비밀번호는 같을 수 없습니다'; return;
     }
-    if(wantUser)  store.setItem(KEY.pinUser, nextUser);
-    if(wantAdmin) store.setItem(KEY.pinAdmin, nextAdmin);
-    pinFormMsg.textContent = '변경되었습니다';
-    pinFormMsg.classList.add('ok');
-    setTimeout(function(){
-      pinChangeLayer.classList.add('hidden');
-      toast('비밀번호를 바꿨습니다');
-    }, 700);
+    if(!pinsRef){
+      pinFormMsg.textContent = '서버에 연결되지 않아 저장하지 못했습니다'; return;
+    }
+    pinFormMsg.textContent = '저장 중…';
+    pinsRef.set(next).then(function(){
+      remotePins = next;
+      pinFormMsg.textContent = '변경되었습니다';
+      pinFormMsg.classList.add('ok');
+      setTimeout(function(){
+        pinChangeLayer.classList.add('hidden');
+        toast('비밀번호를 바꿨습니다');
+      }, 700);
+    }).catch(function(){
+      pinFormMsg.textContent = '저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요';
+    });
   });
 
   // 숫자만 입력되게
@@ -1624,14 +1683,17 @@
     get stars(){ return game.stars; },
     get pinOpen(){ return !pinLayer.classList.contains('hidden'); },
     get pinChangeOpen(){ return !pinChangeLayer.classList.contains('hidden'); },
-    get messages(){ return messages.slice(); },
+    get messages(){ return messages.map(function(m){ return { id:m.id, senderRole:m.senderRole, text:m.text, ts:m.ts }; }); },
     get role(){ return role; },
     get clearedAt(){ return { user: clearedAt.user, admin: clearedAt.admin }; },
     get visibleCount(){ return visibleMessages().length; },
-    get pins(){ return { user: store.getItem(KEY.pinUser), admin: store.getItem(KEY.pinAdmin) }; },
+    get pins(){ return effectivePins(); },
     get pinBusy(){ return pinBusy; },
+    get fbReady(){ return fbReady; },
+    get chatAttached(){ return chatAttached; },
     get items(){ return game.items.map(i=>({x:i.x,y:i.y,type:i.type})); }
   };
+
 })();
 </script>
 </body>
