@@ -233,6 +233,54 @@
   }
   .sendBtn:active{transform:scale(.97)}
 
+  /* 사진 첨부 버튼 */
+  .photoBtn{
+    flex:0 0 auto;width:46px;height:46px;border-radius:50%;
+    background:#F2F5FA;border:1.5px solid #E1E7F0;color:#5C6B82;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .15s,transform .1s,opacity .15s;
+  }
+  .photoBtn:active{background:#E4EAF3;transform:scale(.95)}
+  .photoBtn:disabled{opacity:.42;transform:none}
+  .photoBtn svg{width:23px;height:23px;display:block}
+
+  /* 사진이 들어간 말풍선 */
+  .bubble.photo{padding:5px;line-height:0}
+  .bubble.photo img{
+    display:block;width:auto;height:auto;max-width:230px;max-height:260px;
+    border-radius:13px;cursor:zoom-in;background:#E9EEF6;
+  }
+  .bubble.photo .photoCap{
+    font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;
+    padding:8px 9px 4px;text-align:left;
+  }
+
+  /* 사진 크게 보기 (라이트박스) */
+  .lightbox{
+    position:absolute;inset:0;z-index:120;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(10,16,28,.94);padding:16px;
+    animation:fadeIn .16s ease;
+  }
+  .lightbox.hidden{display:none}
+  .lightbox img{
+    max-width:100%;max-height:calc(100% - 110px);
+    border-radius:14px;object-fit:contain;background:#0E1524;
+    box-shadow:0 22px 60px rgba(0,0,0,.55);
+  }
+  .lbClose{
+    position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;
+    width:44px;height:44px;border-radius:50%;
+    background:rgba(255,255,255,.16);color:#fff;font-size:19px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .lbClose:active{background:rgba(255,255,255,.3)}
+  .lbHint{
+    position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));
+    text-align:center;font-size:12px;font-weight:700;color:rgba(255,255,255,.62);
+    pointer-events:none;
+  }
+
   /* ============ 비밀번호 변경 ============ */
   .sheetCard{
     width:100%;max-width:340px;background:#fff;border-radius:24px;
@@ -309,6 +357,14 @@
     <div class="chatList" id="chatList"></div>
 
     <form class="chatForm" id="chatForm" autocomplete="off">
+      <button class="photoBtn" type="button" id="photoBtn" aria-label="사진 보내기" title="사진 보내기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 8.5h2.6l1.3-2h8.2l1.3 2H20a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z"/>
+          <circle cx="12" cy="13.4" r="3.4"/>
+        </svg>
+      </button>
+      <input id="photoInput" type="file" accept="image/*" hidden>
       <input class="chatInput" id="chatInput" type="text" inputmode="text" enterkeyhint="send"
              placeholder="메시지를 입력하세요" maxlength="500" autocomplete="off">
       <button class="sendBtn" type="submit" id="sendBtn">전송</button>
@@ -368,6 +424,13 @@
         <button class="btnSolid" id="pinChangeSave">저장</button>
       </div>
     </div>
+  </div>
+
+  <!-- ================= 사진 크게 보기 ================= -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+    <button class="lbClose" id="lbClose" type="button" aria-label="닫기">✕</button>
+    <img id="lbImg" alt="보낸 사진">
+    <div class="lbHint">바깥을 누르면 닫힙니다</div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -1320,22 +1383,43 @@
       const out = [];
       snap.forEach(function(child){
         const v = child.val() || {};
+        const type = (v.type === 'image') ? 'image' : 'text';
         const text = String(v.text == null ? '' : v.text);
+        const senderRole = (v.senderRole === 'admin') ? 'admin' : 'user';
+        const ts = Number(v.ts) || 0;
+        if(type === 'image'){
+          /* 보낼 때 canvas 로 만든 JPEG Data URL 만 받아들인다 */
+          const imageData = String(v.imageData || '');
+          if(!/^data:image\/(?:jpeg|png|webp);base64,/i.test(imageData)) return;
+          out.push({ id: child.key, senderRole: senderRole, type: 'image',
+                     text: text, imageData: imageData, ts: ts });
+          return;
+        }
         if(!text) return;
-        out.push({
-          id: child.key,
-          senderRole: (v.senderRole === 'admin') ? 'admin' : 'user',
-          text: text,
-          ts: Number(v.ts) || 0
-        });
+        out.push({ id: child.key, senderRole: senderRole, type: 'text',
+                   text: text, imageData: '', ts: ts });
       });
       out.sort(function(a,b){ return a.ts - b.ts; });
-      messages = out.slice(-300);
+      messages = trimForMemory(out);
       renderAll();
       scrollToBottom(true);
     }, function(){
       toast('대화를 불러오지 못했습니다');
     });
+  }
+
+  /* 사진은 Data URL 로 오기 때문에 오래된 사진까지 모두 들고 있으면 메모리가 커진다.
+     최근 300개까지, 사진 용량 합계 12MB 까지만 들고 있다. */
+  const MESSAGE_LIMIT = 300;
+  const PHOTO_BUDGET = 12 * 1024 * 1024;
+  function trimForMemory(list){
+    const out = list.slice(-MESSAGE_LIMIT);
+    let total = 0;
+    for(let i=out.length-1;i>=0;i--){
+      if(out[i].type === 'image') total += out[i].imageData.length;
+      if(total > PHOTO_BUDGET){ out.splice(0, i+1); break; }
+    }
+    return out;
   }
 
   function detachMessages(){
@@ -1368,6 +1452,7 @@
   /* 양쪽 모두 지우기(관리자 전용): 서버의 대화 자체를 비운다. */
   function clearBoth(){
     if(!messagesRef) return false;
+    closeLightbox();
     clearedAt = { user:0, admin:0 };
     saveCleared();
     messages = [];
@@ -1408,7 +1493,25 @@
     el.dataset.id = msg.id;
     const b = document.createElement('div');
     b.className = 'bubble';
-    b.textContent = msg.text;
+    if(msg.type === 'image'){
+      b.classList.add('photo');
+      const img = document.createElement('img');
+      img.alt = '보낸 사진';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.draggable = false;
+      img.src = msg.imageData;
+      img.addEventListener('click', function(){ openLightbox(msg.imageData); });
+      b.appendChild(img);
+      if(msg.text){
+        const cap = document.createElement('div');
+        cap.className = 'photoCap';
+        cap.textContent = msg.text;
+        b.appendChild(cap);
+      }
+    }else{
+      b.textContent = msg.text;
+    }
     const m = document.createElement('div');
     m.className = 'meta';
     m.textContent = timeStr(msg.ts);
@@ -1494,6 +1597,138 @@
     });
   }
 
+  /* --- 사진 크게 보기 (라이트박스) --- */
+  const lightbox = $('lightbox');
+  const lbImg = $('lbImg');
+  let lightboxOpen = false;
+
+  function openLightbox(src){
+    if(!src) return;
+    lbImg.src = src;
+    lightbox.classList.remove('hidden');
+    lightboxOpen = true;
+  }
+
+  function closeLightbox(){
+    if(!lightboxOpen && lightbox.classList.contains('hidden')) return;
+    lightbox.classList.add('hidden');
+    lightboxOpen = false;
+    lbImg.removeAttribute('src');   // 게임 화면으로 돌아갈 때 사진을 남기지 않는다
+  }
+
+  $('lbClose').addEventListener('click', function(e){
+    e.stopPropagation();
+    closeLightbox();
+  });
+  lightbox.addEventListener('click', function(e){
+    if(e.target === lightbox) closeLightbox();   // 배경을 누르면 닫기
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && lightboxOpen) closeLightbox();
+  });
+
+  /* --- 사진 보내기: canvas 로 줄이고 압축한 뒤 JPEG Data URL 로 보낸다 --- */
+  const photoBtn = $('photoBtn');
+  const photoInput = $('photoInput');
+  let sendingPhoto = false;
+
+  const PHOTO_MAX_SIDE = 960;          // 긴 변 최대 960px
+  const PHOTO_QUALITY = 0.72;          // 기본 품질
+  const PHOTO_SMALL_QUALITY = 0.55;    // 350KB 를 넘으면 낮춰서 다시
+  const PHOTO_MAX_DATA = 350 * 1024;   // Data URL 길이 상한
+
+  function setPhotoBusy(on){
+    sendingPhoto = on;
+    photoBtn.disabled = on;
+    $('sendBtn').disabled = on;
+    chatInput.readOnly = on;
+    $('chatForm').classList.toggle('busy', on);
+  }
+
+  function loadImageFile(file){
+    return new Promise(function(resolve, reject){
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function(){ resolve({ img: img, url: url }); };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('read')); };
+      img.src = url;
+    });
+  }
+
+  function drawToJpegData(img, maxSide, quality){
+    const w0 = img.naturalWidth || img.width;
+    const h0 = img.naturalHeight || img.height;
+    if(!w0 || !h0) return '';
+    const scale = Math.min(1, maxSide / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * scale));
+    const h = Math.max(1, Math.round(h0 * scale));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#ffffff';            // 투명PNG 가 검게 나오지 않도록
+    g.fillRect(0, 0, w, h);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, w, h);
+    return cv.toDataURL('image/jpeg', quality);
+  }
+
+  /* 긴 변 960px · 품질 0.72 → 350KB 초과하면 0.55 → 그래도 넘으면 조금씩 더 줄인다 */
+  async function compressPhoto(file){
+    const loaded = await loadImageFile(file);
+    try{
+      let maxSide = PHOTO_MAX_SIDE;
+      let data = drawToJpegData(loaded.img, maxSide, PHOTO_QUALITY);
+      if(!data) throw new Error('read');
+      if(data.length > PHOTO_MAX_DATA){
+        data = drawToJpegData(loaded.img, maxSide, PHOTO_SMALL_QUALITY);
+      }
+      for(let i=0;i<4 && data.length > PHOTO_MAX_DATA;i++){
+        maxSide = Math.round(maxSide * 0.8);
+        data = drawToJpegData(loaded.img, maxSide, PHOTO_SMALL_QUALITY);
+      }
+      if(!data || data.length > PHOTO_MAX_DATA) throw new Error('big');
+      return data;
+    }finally{
+      URL.revokeObjectURL(loaded.url);
+    }
+  }
+
+  async function sendPhoto(file){
+    if(!file || sendingPhoto || !role) return;
+    if(!/^image\//.test(file.type || '')){ toast('사진 파일만 보낼 수 있어요'); return; }
+    if(!messagesRef){ toast('연결되지 않아 보내지 못했습니다'); return; }
+    setPhotoBusy(true);                     // 전송 중 중복 전송 방지
+    toast('사진을 보내는 중…');
+    const caption = chatInput.value.trim();
+    try{
+      const imageData = await compressPhoto(file);
+      if(!role) return;
+      await messagesRef.push({
+        senderRole: role,
+        type: 'image',
+        imageData: imageData,
+        text: caption.slice(0, 500),        // 입력창에 쓰던 글은 캡션으로 함께
+        ts: Date.now()
+      });
+      chatInput.value = '';
+      chatInput.blur();
+      toast('사진을 보냈습니다');
+    }catch(e){
+      toast((e && e.message === 'big')
+        ? '사진이 너무 커서 보내지 못했습니다'
+        : '사진을 보내지 못했습니다. 다른 사진으로 다시 시도해 주세요');
+    }finally{
+      setPhotoBusy(false);
+    }
+  }
+
+  photoBtn.addEventListener('click', function(){ photoInput.click(); });
+  photoInput.addEventListener('change', function(){
+    const f = photoInput.files && photoInput.files[0];
+    photoInput.value = '';                  // 같은 사진을 다시 골라도 동작하도록
+    if(f) sendPhoto(f);
+  });
+
   /* --- 화면 전환 --- */
   function applyRoleUI(){
     const isAdmin = (role === 'admin');
@@ -1524,6 +1759,15 @@
 
   function backToGame(){
     detachMessages();
+    closeLightbox();
+    photoInput.value = '';
+    if(!sendingPhoto){
+      photoBtn.disabled = false;
+      $('sendBtn').disabled = false;
+      chatInput.readOnly = false;
+      $('chatForm').classList.remove('busy');
+      chatInput.value = '';
+    }
     /* 게임 화면에는 대화 흔적을 남기지 않는다 */
     messages = [];
     renderedIds = [];
@@ -1694,7 +1938,11 @@
     get stars(){ return game.stars; },
     get pinOpen(){ return !pinLayer.classList.contains('hidden'); },
     get pinChangeOpen(){ return !pinChangeLayer.classList.contains('hidden'); },
-    get messages(){ return messages.map(function(m){ return { id:m.id, senderRole:m.senderRole, text:m.text, ts:m.ts }; }); },
+    get messages(){ return messages.map(function(m){ return { id:m.id, senderRole:m.senderRole, type:m.type, text:m.text, imageLen:(m.imageData||'').length, ts:m.ts }; }); },
+    get photoBusy(){ return sendingPhoto; },
+    get photoBtnDisabled(){ return photoBtn.disabled; },
+    get lightboxOpen(){ return lightboxOpen; },
+    get lightboxSrcLen(){ return (lbImg.getAttribute('src') || '').length; },
     get role(){ return role; },
     get clearedAt(){ return { user: clearedAt.user, admin: clearedAt.admin }; },
     get visibleCount(){ return visibleMessages().length; },
