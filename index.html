@@ -2927,6 +2927,20 @@
     if(gameScreen.classList.contains('active')) startGameLoop();
   }
 
+  /* 비밀번호 입력·변경 모달을 흔적 없이 즉시 닫는다.
+     앱이 가려졌을 때 쓰므로 게임 루프는 건드리지 않는다. */
+  function resetPinModal(){
+    pinLayer.classList.add('hidden');
+    pinBuf = '';
+    pinBusy = false;
+    pinDots.classList.remove('err');
+    renderDots();
+    pinMsg.textContent = '';
+    pinCard.classList.remove('shake');
+    $('pinChangeLayer').classList.add('hidden');
+    $('pinFormMsg').textContent = '';
+  }
+
   function renderDots(){
     const dots = pinDots.querySelectorAll('i');
     dots.forEach((d,i)=> d.classList.toggle('on', i < pinBuf.length));
@@ -3409,8 +3423,24 @@
     }
   }
 
-  photoBtn.addEventListener('click', function(){ photoInput.click(); });
+  /* 갤러리·카메라 선택창을 여는 순간에도 화면이 잠시 가려진다.
+     그때는 잠그지 않도록 짧은 예외를 두고, 선택창에서 돌아오면 바로 해제한다. */
+  let pickingFileUntil = 0;
+  const FILE_PICK_GUARD_MS = 60000;        // 최대 1분까지만 예외 유지
+
+  function pickingFile(){
+    return pickingFileUntil > 0 && Date.now() < pickingFileUntil;
+  }
+  function clearPickingFile(){
+    pickingFileUntil = 0;
+  }
+
+  photoBtn.addEventListener('click', function(){
+    pickingFileUntil = Date.now() + FILE_PICK_GUARD_MS;  // 사진 고르는 동안은 채팅방을 닫지 않는다
+    photoInput.click();
+  });
   photoInput.addEventListener('change', function(){
+    clearPickingFile();                     // 선택을 마쳤으니 예외 해제
     const f = photoInput.files && photoInput.files[0];
     photoInput.value = '';                  // 같은 사진을 다시 골라도 동작하도록
     if(f) sendPhoto(f);
@@ -3444,17 +3474,20 @@
     setTimeout(function(){ if(window.innerWidth > 700) chatInput.focus(); }, 250);
   }
 
-  function backToGame(){
+  /* opts.quiet: 앱이 가려진 상태에서 잠글 때. 다시 그리거나 게임 루프를 켜지 않는다. */
+  function backToGame(opts){
+    const quiet = !!(opts && opts.quiet === true);
     detachMessages();
     closeLightbox();
     photoInput.value = '';
+    clearPickingFile();
     if(!sendingPhoto){
       photoBtn.disabled = false;
       $('sendBtn').disabled = false;
       chatInput.readOnly = false;
       $('chatForm').classList.remove('busy');
-      chatInput.value = '';
     }
+    chatInput.value = '';        // 입력 중이던 메시지도 남기지 않는다
     /* 게임 화면에는 대화 흔적을 남기지 않는다 */
     messages = [];
     renderedIds = [];
@@ -3463,19 +3496,57 @@
     role = null;                 // 역할과 잠금 상태를 즉시 비운다
     resetMineBtn();
     resetAllBtn();
-    $('pinChangeLayer').classList.add('hidden');
-    $('pinFormMsg').textContent = '';
+    resetPinModal();             // PIN 입력·변경 모달까지 함께 닫는다
     applyRoleUI();
     chatScreen.classList.remove('active');
     gameScreen.classList.add('active');
     resetGesture();
     requestAnimationFrame(function(){
+      if(quiet && document.hidden) return;   // 백그라운드에서는 화면을 다시 그리지 않는다
       resizeCanvas();
       startGameLoop();
     });
   }
 
-  $('backToGameBtn').addEventListener('click', backToGame);
+  $('backToGameBtn').addEventListener('click', function(){ backToGame(); });
+
+  /* =========================================================
+     앱이 가려지면(백그라운드 전환·다른 앱으로 이동) 비밀 화면을 즉시 잠근다
+     ========================================================= */
+  let lockCount = 0;
+
+  function lockSecret(opts){
+    const force = !!(opts && opts.force === true);
+    if(!force && pickingFile()) return false;        // 사진 선택창은 예외
+    const chatWasOpen = chatScreen.classList.contains('active');
+    const pinWasOpen = !pinLayer.classList.contains('hidden')
+                    || !$('pinChangeLayer').classList.contains('hidden');
+    if(chatWasOpen){
+      backToGame({ quiet:true });                    // 대화·입력값·역할을 모두 비우고 게임 화면으로
+    }else if(pinWasOpen){
+      resetPinModal();
+      resetGesture();
+    }
+    if(chatWasOpen || pinWasOpen){
+      lockCount++;
+      return true;
+    }
+    return false;
+  }
+
+  function onAppHidden(){
+    lockSecret();                                    // 이벤트 즉시, 화면을 그리기 전에 닫는다
+    stopGameLoop();
+  }
+
+  function onAppVisible(){
+    clearPickingFile();                              // 사진 선택창에서 돌아왔으면 예외 해제
+    if(gameScreen.classList.contains('active')
+       && pinLayer.classList.contains('hidden')
+       && $('pinChangeLayer').classList.contains('hidden')){
+      startGameLoop();
+    }
+  }
 
   $('chatForm').addEventListener('submit', function(e){
     e.preventDefault();
@@ -3600,8 +3671,15 @@
     setTimeout(function(){ if(gameScreen.classList.contains('active')) resizeCanvas(); }, 250);
   });
   document.addEventListener('visibilitychange', function(){
-    if(document.hidden) stopGameLoop();
-    else if(gameScreen.classList.contains('active') && pinLayer.classList.contains('hidden') && pinChangeLayer.classList.contains('hidden')) startGameLoop();
+    if(document.hidden || document.visibilityState === 'hidden') onAppHidden();
+    else onAppVisible();
+  });
+  window.addEventListener('pagehide', function(){ onAppHidden(); });
+  window.addEventListener('pageshow', function(e){
+    if(!e.persisted) return;              // 뒤로가기 캐시에서 되살아난 경우
+    clearPickingFile();
+    lockSecret();
+    if(gameScreen.classList.contains('active')){ resizeCanvas(); startGameLoop(); }
   });
   // 화면 넘김/당겨서 새로고침 방지 (게임 화면)
   gameScreen.addEventListener('touchmove', function(e){
@@ -3635,6 +3713,16 @@
     get visibleCount(){ return visibleMessages().length; },
     get pins(){ return effectivePins(); },
     get pinBusy(){ return pinBusy; },
+    get pinBuf(){ return pinBuf; },
+    get pickingFile(){ return pickingFile(); },
+    get pickingFileUntil(){ return pickingFileUntil; },
+    get lockCount(){ return lockCount; },
+    get chatActive(){ return chatScreen.classList.contains('active'); },
+    get chatDomCount(){ return chatList.children.length; },
+    get inputValue(){ return chatInput.value; },
+    lock(){ return lockSecret({ force:true }); },
+    onHidden: function(){ onAppHidden(); },
+    onVisible: function(){ onAppVisible(); },
     get fbReady(){ return fbReady; },
     get chatAttached(){ return chatAttached; },
     get mode(){ return gameMode; },
