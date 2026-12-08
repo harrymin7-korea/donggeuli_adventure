@@ -86,6 +86,125 @@
   .scoreBox{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
   .bestScore{font-size:10.5px;font-weight:800;color:#fff;text-shadow:none;
     background:rgba(62,104,138,.28);padding:3px 9px;border-radius:999px;letter-spacing:.02em}
+  .hudActions{display:flex;gap:6px;pointer-events:auto;margin-top:2px}
+  .hudBtn{
+    background:rgba(255,255,255,.88);border:1.5px solid rgba(255,255,255,.98);
+    box-shadow:0 4px 12px rgba(70,130,170,.16);
+    border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800;color:#334863;
+    display:flex;align-items:center;gap:4px;
+  }
+  .hudBtn:active{transform:scale(.96)}
+  .hudBtn.active{background:#2E3A57;color:#fff;border-color:#2E3A57}
+
+  /* ============ 영단어 컨트롤 ============ */
+  .wordWrap{
+    position:absolute;left:0;right:0;bottom:0;
+    padding:0 16px calc(16px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;gap:8px;
+    pointer-events:none;
+  }
+  .wordWrap[hidden], .jumpWrap[hidden]{display:none}
+  .wordChoices{
+    display:grid;grid-template-columns:1fr 1fr;gap:8px;
+    pointer-events:auto;
+  }
+  .choiceBtn{
+    min-height:50px;padding:8px 10px;border-radius:16px;
+    background:rgba(255,255,255,.94);border:2px solid rgba(255,255,255,1);
+    box-shadow:0 5px 0 #D5E2EE,0 8px 16px rgba(60,110,150,.18);
+    font-size:14.5px;font-weight:800;color:#22304A;
+    line-height:1.25;word-break:keep-all;
+    transition:transform .06s ease,background .12s;
+  }
+  .choiceBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #D5E2EE}
+  .choiceBtn.good{background:#DCFCE7;border-color:#4ADE80;color:#14532D}
+  .choiceBtn.bad{background:#FEE2E2;border-color:#F87171;color:#7F1D1D}
+  .wordTypeForm{
+    display:flex;gap:8px;pointer-events:auto;
+  }
+  .wordTypeForm[hidden], .wordChoices[hidden]{display:none}
+  .wordTypeInput{
+    flex:1;height:48px;border-radius:16px;border:2px solid #fff;
+    background:rgba(255,255,255,.95);padding:0 14px;
+    font-size:16px;font-weight:700;color:#22304A;outline:none;
+    box-shadow:0 6px 16px rgba(60,110,150,.16);
+  }
+  .wordTypeSubmit{
+    height:48px;padding:0 18px;border-radius:16px;
+    background:linear-gradient(180deg,#FFA774,var(--coral2));color:#fff;
+    font-size:15px;font-weight:900;box-shadow:0 5px 0 #E2553A;
+  }
+  .wordTypeSubmit:active{transform:translateY(3px);box-shadow:0 2px 0 #E2553A}
+  .wordBar{
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    pointer-events:auto;
+  }
+  .wordInfo{
+    font-size:11.5px;font-weight:800;color:#fff;
+    background:rgba(62,104,138,.42);padding:5px 11px;border-radius:999px;
+    backdrop-filter:blur(3px);
+  }
+  .wordMiniBtns{display:flex;gap:6px}
+  .miniPill{
+    font-size:11.5px;font-weight:800;color:#2E3A57;
+    background:rgba(255,255,255,.88);padding:5px 10px;border-radius:999px;
+    box-shadow:0 3px 8px rgba(60,110,150,.15);
+  }
+  .miniPill.on{background:#2E3A57;color:#fff}
+
+  /* ============ 단어장 모달 ============ */
+  .wordCard{max-width:360px;padding:18px 16px 16px}
+  .wordTabs{display:flex;gap:6px;margin-bottom:12px}
+  .wordTab{
+    flex:1;height:36px;border-radius:11px;background:#F2F5FA;
+    font-size:12.5px;font-weight:800;color:#65748A;
+  }
+  .wordTab.on{background:#2E3A57;color:#fff}
+  .wordPane[hidden]{display:none}
+  .addRow{display:flex;gap:6px;margin-bottom:10px}
+  .addRow input{
+    flex:1;min-width:0;height:40px;border-radius:11px;border:1.5px solid #E1E7F0;
+    background:#F7F9FC;padding:0 10px;font-size:14px;color:#22304A;outline:none;
+  }
+  .addRow input:focus{border-color:#8BA4C7;background:#fff}
+  .addBtn{
+    height:40px;padding:0 14px;border-radius:11px;
+    background:#2E3A57;color:#fff;font-size:13.5px;font-weight:800;flex:none;
+  }
+  .bulkArea{
+    width:100%;height:78px;border-radius:12px;border:1.5px solid #E1E7F0;
+    background:#F7F9FC;padding:9px 11px;font-size:13px;color:#22304A;
+    resize:none;outline:none;font-family:inherit;margin-bottom:8px;
+  }
+  .wordList{
+    max-height:190px;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    border:1px solid #EDF1F7;border-radius:12px;background:#FAFBFE;
+    margin:8px 0 12px;padding:4px;
+  }
+  .wordItem{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:7px 9px;border-bottom:1px solid #EEF2F7;font-size:13px;
+  }
+  .wordItem:last-child{border-bottom:0}
+  .wordItemTxt{min-width:0;flex:1}
+  .wordItemEn{font-weight:800;color:#22304A}
+  .wordItemKo{color:#5E6E85;margin-left:6px}
+  .wrongTag{
+    font-size:10.5px;font-weight:800;color:#DC2626;background:#FEE2E2;
+    padding:2px 6px;border-radius:999px;flex:none;
+  }
+  .delWordBtn{
+    width:24px;height:24px;border-radius:8px;background:#EEF2F7;color:#65748A;
+    font-size:12px;font-weight:800;flex:none;
+  }
+  .cfgRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .cfgLabel{font-size:12.5px;font-weight:800;color:#47566C}
+  .segBtns{display:flex;gap:4px}
+  .segBtn{
+    padding:6px 9px;border-radius:9px;background:#F2F5FA;
+    font-size:12px;font-weight:800;color:#65748A;
+  }
+  .segBtn.on{background:#2E3A57;color:#fff}
 
   /* ============ 공통 오버레이 ============ */
   .overlay{
@@ -340,7 +459,13 @@
     <div class="hud">
       <div class="wordmark">동글이 모험</div>
       <div class="hudRow">
-        <div class="pill"><span class="star">★</span><span class="num" id="starCount">0</span></div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <div class="pill"><span class="star" id="hudIcon">★</span><span class="num" id="starCount">0</span></div>
+          <div class="hudActions">
+            <button class="hudBtn" id="modeToggleBtn" type="button">📘 영단어</button>
+            <button class="hudBtn" id="vocabBtn" type="button">단어장</button>
+          </div>
+        </div>
         <div class="scoreBox">
           <div class="pill"><span style="font-size:12.5px;color:#7C8BA0;font-weight:800">점수</span><span class="num" id="scoreNum">0</span></div>
           <div class="bestScore" id="bestNum">최고 0</div>
@@ -348,9 +473,24 @@
       </div>
     </div>
 
-    <div class="jumpWrap">
+    <div class="jumpWrap" id="jumpWrap">
       <div class="jumpHint">떨어지는 별을 먹어 보세요</div>
       <button class="jumpBtn" id="jumpBtn">점프!</button>
+    </div>
+
+    <div class="wordWrap" id="wordWrap" hidden>
+      <div class="wordBar">
+        <span class="wordInfo" id="wordStatusInfo">단어 24개 · 오답 0개</span>
+        <div class="wordMiniBtns">
+          <button class="miniPill" id="ttsToggleBtn" type="button">🔊 발음</button>
+          <button class="miniPill" id="wordPauseBtn" type="button">⏸ 일시정지</button>
+        </div>
+      </div>
+      <div class="wordChoices" id="wordChoices"></div>
+      <form class="wordTypeForm" id="wordTypeForm" autocomplete="off" hidden>
+        <input class="wordTypeInput" id="wordTypeInput" type="text" placeholder="정답을 입력하세요" autocomplete="off">
+        <button class="wordTypeSubmit" type="submit">확인</button>
+      </form>
     </div>
   </section>
 
@@ -405,6 +545,81 @@
         <button class="padKey ghost" data-key="none" aria-hidden="true"></button>
       </div>
       <button class="pinCancel" id="pinCancelBtn">취소</button>
+    </div>
+  </div>
+
+  <!-- ================= 영단어장 & 설정 ================= -->
+  <div class="overlay hidden" id="wordModal" role="dialog" aria-modal="true" aria-label="영단어장 설정">
+    <div class="sheetCard wordCard">
+      <h3>📘 영단어장</h3>
+      <p class="sheetSub" id="vocabSummary">맞추면 +10점(연속 보너스), 틀리거나 놓치면 -5점!</p>
+      <div class="wordTabs">
+        <button class="wordTab on" type="button" data-wtab="list">단어 관리</button>
+        <button class="wordTab" type="button" data-wtab="bulk">한꺼번에 입력</button>
+        <button class="wordTab" type="button" data-wtab="cfg">게임 설정</button>
+      </div>
+
+      <div class="wordPane" id="wpaneList">
+        <div class="addRow">
+          <input id="newEnInput" type="text" placeholder="영어 단어 (예: achieve)" autocomplete="off">
+          <input id="newKoInput" type="text" placeholder="뜻 (예: 성취하다)" autocomplete="off">
+          <button class="addBtn" id="addWordBtn" type="button">추가</button>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <div class="segBtns">
+            <button class="segBtn on" id="filterAllBtn" type="button">전체</button>
+            <button class="segBtn" id="filterWrongBtn" type="button">오답만</button>
+          </div>
+          <button class="segBtn" id="clearWrongBtn" type="button">오답 기록 지우기</button>
+        </div>
+        <div class="wordList" id="wordListBox"></div>
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <button class="segBtn" id="resetDefaultWordsBtn" type="button" style="flex:1">기본 단어 다시 채우기</button>
+          <button class="segBtn" id="clearAllWordsBtn" type="button" style="flex:1;color:#DC2626">모두 지우기</button>
+        </div>
+      </div>
+
+      <div class="wordPane" id="wpaneBulk" hidden>
+        <textarea class="bulkArea" id="bulkWordsInput" placeholder="한 줄에 하나씩 입력하세요&#10;예)&#10;negotiate - 협상하다&#10;postpone: 연기하다&#10;confirm, 확인하다"></textarea>
+        <button class="btnSolid" id="bulkAddBtn" type="button" style="width:100%;height:42px;border-radius:12px;font-size:14px;font-weight:800;margin-bottom:12px">한꺼번에 추가하기</button>
+      </div>
+
+      <div class="wordPane" id="wpaneCfg" hidden>
+        <div class="cfgRow">
+          <span class="cfgLabel">출제 방식</span>
+          <div class="segBtns" id="quizTypeBtns">
+            <button class="segBtn" type="button" data-qt="en2ko">영→한 보기</button>
+            <button class="segBtn" type="button" data-qt="ko2en">한→영 보기</button>
+            <button class="segBtn" type="button" data-qt="type">직접 입력</button>
+          </div>
+        </div>
+        <div class="cfgRow">
+          <span class="cfgLabel">떨어지는 속도</span>
+          <div class="segBtns" id="speedBtns">
+            <button class="segBtn" type="button" data-sp="slow">느림</button>
+            <button class="segBtn" type="button" data-sp="normal">보통</button>
+            <button class="segBtn" type="button" data-sp="fast">빠름</button>
+          </div>
+        </div>
+        <div class="cfgRow">
+          <span class="cfgLabel">단어 범위</span>
+          <div class="segBtns" id="poolBtns">
+            <button class="segBtn" type="button" data-pool="all">전체 단어</button>
+            <button class="segBtn" type="button" data-pool="wrong">틀린 단어만</button>
+          </div>
+        </div>
+        <div class="cfgRow">
+          <span class="cfgLabel">영어 발음 읽기</span>
+          <div class="segBtns" id="ttsBtns">
+            <button class="segBtn" type="button" data-tts="1">켜기</button>
+            <button class="segBtn" type="button" data-tts="0">끄기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheetBtns">
+        <button class="btnSolid" id="closeWordModalBtn" type="button">닫고 계속하기</button>
+      </div>
     </div>
   </div>
 
@@ -482,7 +697,10 @@
   const KEY = {
     cleared:  'dg_cleared_v1',
     best:     'dg_best_v1',
-    device:   'dg_device_v1'
+    device:   'dg_device_v1',
+    words:    'dg_words_v1',
+    wordCfg:  'dg_word_cfg_v1',
+    gameMode: 'dg_game_mode_v1'
   };
 
   /* 기기 고유 ID (역할이 바뀌어도 이 기기에서 보낸 글은 항상 내 말풍선으로 구분) */
@@ -961,12 +1179,16 @@
     }
     if(game.landPulse > 0) game.landPulse = Math.max(0, game.landPulse - dt*0.08);
 
-    // 아이템 생성
-    game.spawnTimer -= dt * (1/60);
-    if(game.spawnTimer <= 0){
-      spawnItem();
-      const gap = Math.max(0.62, 1.25 - game.elapsed*0.012);
-      game.spawnTimer = gap + Math.random()*0.45;
+    // 별 모드 아이템 생성 (영단어 모드일 때는 별 대신 단어 낙하를 돌린다)
+    if(gameMode === 'star'){
+      game.spawnTimer -= dt * (1/60);
+      if(game.spawnTimer <= 0){
+        spawnItem();
+        const gap = Math.max(0.62, 1.25 - game.elapsed*0.012);
+        game.spawnTimer = gap + Math.random()*0.45;
+      }
+    }else{
+      updateWordGame(dt);
     }
 
     const c = charCenter();
@@ -1120,6 +1342,11 @@
     }
     ctx.globalAlpha = 1;
 
+    // 떨어지는 영단어 카드 그리기
+    if(gameMode === 'word'){
+      drawFallingWord();
+    }
+
     // 점수 표시
     ctx.textAlign = 'center';
     ctx.font = '800 17px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
@@ -1154,9 +1381,532 @@
 
   function updateHud(){
     $('scoreNum').textContent = String(game.score);
-    $('starCount').textContent = String(game.stars);
+    if(gameMode === 'word'){
+      $('hudIcon').textContent = '🔥';
+      $('starCount').textContent = String(wordState.combo);
+    }else{
+      $('hudIcon').textContent = '★';
+      $('starCount').textContent = String(game.stars);
+    }
     $('bestNum').textContent = '최고 ' + game.best;
   }
+
+  /* =========================================================
+     1-2. 영단어 낙하 공부 모드
+     ========================================================= */
+  const DEFAULT_WORDS = [
+    { en:'negotiate', ko:'협상하다', wrong:0 },
+    { en:'postpone', ko:'연기하다', wrong:0 },
+    { en:'recommend', ko:'추천하다', wrong:0 },
+    { en:'available', ko:'이용 가능한', wrong:0 },
+    { en:'confirm', ko:'확인하다', wrong:0 },
+    { en:'prefer', ko:'선호하다', wrong:0 },
+    { en:'participate', ko:'참여하다', wrong:0 },
+    { en:'convenient', ko:'편리한', wrong:0 },
+    { en:'appreciate', ko:'감사하다', wrong:0 },
+    { en:'consider', ko:'고려하다', wrong:0 },
+    { en:'improve', ko:'개선하다', wrong:0 },
+    { en:'explain', ko:'설명하다', wrong:0 },
+    { en:'prepare', ko:'준비하다', wrong:0 },
+    { en:'schedule', ko:'일정, 예정하다', wrong:0 },
+    { en:'experience', ko:'경험', wrong:0 },
+    { en:'opportunity', ko:'기회', wrong:0 },
+    { en:'necessary', ko:'필요한', wrong:0 },
+    { en:'especially', ko:'특히', wrong:0 },
+    { en:'usually', ko:'보통, 대개', wrong:0 },
+    { en:'actually', ko:'사실은', wrong:0 },
+    { en:'solution', ko:'해결책', wrong:0 },
+    { en:'decision', ko:'결정', wrong:0 },
+    { en:'opinion', ko:'의견', wrong:0 },
+    { en:'promise', ko:'약속하다', wrong:0 }
+  ];
+
+  function loadWords(){
+    try{
+      const arr = JSON.parse(store.getItem(KEY.words) || 'null');
+      if(Array.isArray(arr) && arr.length > 0){
+        return arr.filter(x => x && x.en && x.ko).map(x => ({
+          en: String(x.en).trim(), ko: String(x.ko).trim(), wrong: Number(x.wrong) || 0
+        }));
+      }
+    }catch(e){}
+    return DEFAULT_WORDS.map(x => Object.assign({}, x));
+  }
+  function saveWords(){
+    try{ store.setItem(KEY.words, JSON.stringify(vocab)); }catch(e){}
+  }
+
+  let vocab = loadWords();
+  let wordCfg = (function(){
+    try{
+      const c = JSON.parse(store.getItem(KEY.wordCfg) || '{}') || {};
+      return {
+        quizType: (c.quizType === 'ko2en' || c.quizType === 'type') ? c.quizType : 'en2ko',
+        speed: (c.speed === 'slow' || c.speed === 'fast') ? c.speed : 'normal',
+        pool: (c.pool === 'wrong') ? 'wrong' : 'all',
+        tts: (c.tts === false) ? false : true
+      };
+    }catch(e){
+      return { quizType:'en2ko', speed:'normal', pool:'all', tts:true };
+    }
+  })();
+  function saveWordCfg(){
+    try{ store.setItem(KEY.wordCfg, JSON.stringify(wordCfg)); }catch(e){}
+  }
+
+  let gameMode = (store.getItem(KEY.gameMode) === 'star') ? 'star' : 'word';
+  const wordState = {
+    active: null,   // { item, prompt, answer, x, y, vy, status, waitTimer, hintText }
+    combo: 0,
+    paused: false,
+    lastIdx: -1,
+    nextTimer: 0.4,
+    locked: false
+  };
+
+  function speakWord(text){
+    if(!wordCfg.tts || !window.speechSynthesis) return;
+    try{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  function activePool(){
+    if(wordCfg.pool === 'wrong'){
+      const w = vocab.filter(v => (v.wrong || 0) > 0);
+      if(w.length > 0) return w;
+    }
+    return vocab;
+  }
+
+  function speedVy(){
+    if(wordCfg.speed === 'slow') return 0.45;
+    if(wordCfg.speed === 'fast') return 1.15;
+    return 0.72;
+  }
+
+  function refreshWordStatusBar(){
+    const wrongCnt = vocab.filter(v => (v.wrong || 0) > 0).length;
+    const poolLabel = (wordCfg.pool === 'wrong' && wrongCnt > 0) ? ' (오답 복습 중)' : '';
+    $('wordStatusInfo').textContent = '단어 ' + vocab.length + '개 · 오답 ' + wrongCnt + '개' + poolLabel;
+    $('ttsToggleBtn').classList.toggle('on', !!wordCfg.tts);
+    $('ttsToggleBtn').textContent = wordCfg.tts ? '🔊 발음 켜짐' : '🔇 발음 꺼짐';
+    $('wordPauseBtn').classList.toggle('on', !!wordState.paused);
+    $('wordPauseBtn').textContent = wordState.paused ? '▶ 계속' : '⏸ 일시정지';
+  }
+
+  function applyGameModeUI(){
+    const isWord = (gameMode === 'word');
+    $('jumpWrap').hidden = isWord;
+    $('wordWrap').hidden = !isWord;
+    $('vocabBtn').hidden = !isWord;
+    $('modeToggleBtn').textContent = isWord ? '★ 별 게임' : '📘 영단어';
+    if(isWord){
+      game.items = [];
+      refreshWordStatusBar();
+      if(!wordState.active) spawnWord();
+    }else{
+      wordState.active = null;
+    }
+    updateHud();
+  }
+
+  function spawnWord(){
+    const pool = activePool();
+    if(pool.length === 0){
+      wordState.active = null;
+      $('wordChoices').innerHTML = '';
+      return;
+    }
+    let idx = Math.floor(Math.random() * pool.length);
+    if(pool.length > 1 && idx === wordState.lastIdx){
+      idx = (idx + 1) % pool.length;
+    }
+    wordState.lastIdx = idx;
+    const item = pool[idx];
+    const isKoPrompt = (wordCfg.quizType === 'ko2en' || wordCfg.quizType === 'type');
+    const prompt = isKoPrompt ? item.ko : item.en;
+    const answer = isKoPrompt ? item.en : item.ko;
+
+    const padX = Math.max(84, W * 0.22);
+    const x = padX + Math.random() * Math.max(10, W - padX * 2);
+    wordState.active = {
+      item: item,
+      prompt: prompt,
+      answer: answer,
+      x: x,
+      y: 120,
+      vy: speedVy(),
+      status: 'falling',
+      waitTimer: 0,
+      hintText: ''
+    };
+    wordState.locked = false;
+    renderWordControls();
+    if(!isKoPrompt) speakWord(item.en);
+  }
+
+  function renderWordControls(){
+    const a = wordState.active;
+    const choicesEl = $('wordChoices');
+    const formEl = $('wordTypeForm');
+    if(!a){
+      choicesEl.hidden = true;
+      formEl.hidden = true;
+      return;
+    }
+    if(wordCfg.quizType === 'type'){
+      choicesEl.hidden = true;
+      formEl.hidden = false;
+      $('wordTypeInput').value = '';
+      $('wordTypeInput').placeholder = '영어 단어 입력 (' + a.item.en[0] + '...)';
+      return;
+    }
+    formEl.hidden = true;
+    choicesEl.hidden = false;
+    const isKoAns = (wordCfg.quizType === 'en2ko');
+    const correctText = isKoAns ? a.item.ko : a.item.en;
+    const others = vocab.filter(v => (isKoAns ? v.ko : v.en) !== correctText)
+                        .map(v => isKoAns ? v.ko : v.en);
+    const uniq = Array.from(new Set(others));
+    for(let i=uniq.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      const tmp = uniq[i]; uniq[i] = uniq[j]; uniq[j] = tmp;
+    }
+    const opts = [correctText].concat(uniq.slice(0, 3));
+    for(let i=opts.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      const tmp = opts[i]; opts[i] = opts[j]; opts[j] = tmp;
+    }
+    choicesEl.innerHTML = '';
+    opts.forEach(function(opt){
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choiceBtn';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){ handleChoicePick(opt, btn); });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function markWordResult(isCorrect, btn){
+    const a = wordState.active;
+    if(!a || a.status !== 'falling' || wordState.locked) return;
+    wordState.locked = true;
+    if(isCorrect){
+      a.status = 'hit';
+      a.waitTimer = 0.42;
+      wordState.combo += 1;
+      const bonus = Math.min(10, (wordState.combo - 1) * 2);
+      const pts = 10 + bonus;
+      game.score += pts;
+      if(game.score > game.best){
+        game.best = game.score;
+        store.setItem(KEY.best, String(game.best));
+      }
+      if(btn) btn.classList.add('good');
+      jump();
+      burst(a.x, a.y, '#4ADE80');
+      addFloater(a.x, a.y - 16, (wordState.combo >= 2 ? wordState.combo + '연속! +' : '+') + pts, '#16A34A');
+      if(wordCfg.quizType !== 'en2ko') speakWord(a.item.en);
+    }else{
+      a.status = 'miss';
+      a.waitTimer = 1.05;
+      a.hintText = a.item.en + ' = ' + a.item.ko;
+      wordState.combo = 0;
+      game.score -= 5;
+      a.item.wrong = (a.item.wrong || 0) + 1;
+      saveWords();
+      if(btn) btn.classList.add('bad');
+      const btns = $('wordChoices').querySelectorAll('.choiceBtn');
+      for(let i=0;i<btns.length;i++){
+        if(btns[i].textContent === a.answer) btns[i].classList.add('good');
+      }
+      burst(a.x, a.y, '#EF5B5B');
+      addFloater(a.x, a.y - 16, '-5', '#DC2626');
+    }
+    updateHud();
+    refreshWordStatusBar();
+  }
+
+  function handleChoicePick(opt, btn){
+    const a = wordState.active;
+    if(!a || a.status !== 'falling' || wordState.locked) return;
+    if(wordState.paused) return;
+    markWordResult(opt === a.answer, btn);
+  }
+
+  $('wordTypeForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const a = wordState.active;
+    if(!a || a.status !== 'falling' || wordState.locked || wordState.paused) return;
+    const val = $('wordTypeInput').value.trim().toLowerCase();
+    if(!val) return;
+    markWordResult(val === a.item.en.toLowerCase(), null);
+  });
+
+  function updateWordGame(dt){
+    if(wordState.paused) return;
+    const a = wordState.active;
+    if(!a){
+      wordState.nextTimer -= dt * (1/60);
+      if(wordState.nextTimer <= 0) spawnWord();
+      return;
+    }
+    if(a.status === 'falling'){
+      a.y += a.vy * dt;
+      const limitY = H - 215 - 24;
+      if(a.y >= limitY){
+        a.y = limitY;
+        markWordResult(false, null);
+      }
+    }else{
+      a.waitTimer -= dt * (1/60);
+      if(a.waitTimer <= 0){
+        wordState.active = null;
+        spawnWord();
+      }
+    }
+  }
+
+  function drawFallingWord(){
+    const a = wordState.active;
+    if(!a) return;
+    ctx.save();
+    ctx.font = '800 19px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    const textW = ctx.measureText(a.prompt).width;
+    const boxW = Math.min(W - 40, Math.max(120, textW + 38));
+    const boxH = 44;
+    const bx = Math.max(16, Math.min(W - boxW - 16, a.x - boxW/2));
+    const by = a.y - boxH/2;
+
+    ctx.shadowColor = 'rgba(40, 80, 120, 0.18)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 5;
+    ctx.fillStyle = a.status === 'hit' ? '#DCFCE7' : (a.status === 'miss' ? '#FEE2E2' : '#FFFFFF');
+    roundRectPath(bx, by, boxW, boxH, 16);
+    ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = a.status === 'hit' ? '#4ADE80' : (a.status === 'miss' ? '#F87171' : '#E2ECF5');
+    ctx.stroke();
+
+    ctx.fillStyle = a.status === 'hit' ? '#14532D' : (a.status === 'miss' ? '#7F1D1D' : '#1F2940');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(a.prompt, bx + boxW/2, by + boxH/2 + 1);
+
+    if(a.status === 'miss' && a.hintText){
+      ctx.font = '800 13px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+      const hw = ctx.measureText(a.hintText).width + 22;
+      ctx.fillStyle = 'rgba(31,41,64,.88)';
+      roundRectPath(W/2 - hw/2, by + boxH + 8, hw, 28, 12);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(a.hintText, W/2, by + boxH + 22);
+    }
+    ctx.restore();
+  }
+
+  function roundRectPath(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* --- 단어장 모달 제어 --- */
+  let modalFilter = 'all';
+  function renderVocabList(){
+    const box = $('wordListBox');
+    const items = vocab.map((v, i) => ({ v, i }))
+      .filter(o => modalFilter === 'all' || (o.v.wrong || 0) > 0);
+    if(items.length === 0){
+      box.innerHTML = '<div style="padding:18px;text-align:center;font-size:12.5px;color:#8B98AC;font-weight:700">' +
+        (modalFilter === 'wrong' ? '틀린 단어가 아직 없어요!' : '등록된 단어가 없어요. 위에서 추가해 보세요.') + '</div>';
+      return;
+    }
+    box.innerHTML = '';
+    items.forEach(function(o){
+      const row = document.createElement('div');
+      row.className = 'wordItem';
+      const txt = document.createElement('div');
+      txt.className = 'wordItemTxt';
+      const en = document.createElement('span');
+      en.className = 'wordItemEn';
+      en.textContent = o.v.en;
+      const ko = document.createElement('span');
+      ko.className = 'wordItemKo';
+      ko.textContent = o.v.ko;
+      txt.appendChild(en);
+      txt.appendChild(ko);
+      row.appendChild(txt);
+      if((o.v.wrong || 0) > 0){
+        const wt = document.createElement('span');
+        wt.className = 'wrongTag';
+        wt.textContent = '오답 ' + o.v.wrong;
+        row.appendChild(wt);
+      }
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'delWordBtn';
+      del.textContent = '✕';
+      del.addEventListener('click', function(){
+        vocab.splice(o.i, 1);
+        saveWords();
+        renderVocabList();
+        refreshWordStatusBar();
+      });
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  function syncCfgUI(){
+    document.querySelectorAll('#quizTypeBtns .segBtn').forEach(b => b.classList.toggle('on', b.dataset.qt === wordCfg.quizType));
+    document.querySelectorAll('#speedBtns .segBtn').forEach(b => b.classList.toggle('on', b.dataset.sp === wordCfg.speed));
+    document.querySelectorAll('#poolBtns .segBtn').forEach(b => b.classList.toggle('on', b.dataset.pool === wordCfg.pool));
+    document.querySelectorAll('#ttsBtns .segBtn').forEach(b => b.classList.toggle('on', b.dataset.tts === (wordCfg.tts ? '1' : '0')));
+  }
+
+  $('modeToggleBtn').addEventListener('click', function(){
+    gameMode = (gameMode === 'word') ? 'star' : 'word';
+    store.setItem(KEY.gameMode, gameMode);
+    applyGameModeUI();
+  });
+
+  $('ttsToggleBtn').addEventListener('click', function(){
+    wordCfg.tts = !wordCfg.tts;
+    saveWordCfg();
+    refreshWordStatusBar();
+    syncCfgUI();
+  });
+
+  $('wordPauseBtn').addEventListener('click', function(){
+    wordState.paused = !wordState.paused;
+    refreshWordStatusBar();
+  });
+
+  $('vocabBtn').addEventListener('click', function(){
+    wordState.paused = true;
+    refreshWordStatusBar();
+    renderVocabList();
+    syncCfgUI();
+    $('wordModal').classList.remove('hidden');
+  });
+
+  $('closeWordModalBtn').addEventListener('click', function(){
+    $('wordModal').classList.add('hidden');
+    wordState.paused = false;
+    refreshWordStatusBar();
+    if(gameMode === 'word') spawnWord();
+  });
+
+  document.querySelectorAll('.wordTab').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      const t = tab.dataset.wtab;
+      document.querySelectorAll('.wordTab').forEach(x => x.classList.toggle('on', x === tab));
+      $('wpaneList').hidden = (t !== 'list');
+      $('wpaneBulk').hidden = (t !== 'bulk');
+      $('wpaneCfg').hidden = (t !== 'cfg');
+    });
+  });
+
+  $('addWordBtn').addEventListener('click', function(){
+    const en = $('newEnInput').value.trim();
+    const ko = $('newKoInput').value.trim();
+    if(!en || !ko){ toast('영어 단어와 뜻을 모두 입력해 주세요'); return; }
+    vocab.unshift({ en: en, ko: ko, wrong: 0 });
+    saveWords();
+    $('newEnInput').value = '';
+    $('newKoInput').value = '';
+    renderVocabList();
+    refreshWordStatusBar();
+    toast('단어를 추가했어요');
+  });
+
+  $('bulkAddBtn').addEventListener('click', function(){
+    const raw = $('bulkWordsInput').value.trim();
+    if(!raw){ toast('입력할 단어를 붙여넣어 주세요'); return; }
+    const lines = raw.split(/\r?\n/);
+    let added = 0;
+    for(let i=lines.length-1;i>=0;i--){
+      const line = lines[i].trim();
+      if(!line) continue;
+      const m = line.match(/^(.+?)\s*(?:\t|[-:：,=])\s*(.+)$/);
+      if(m && m[1].trim() && m[2].trim()){
+        vocab.unshift({ en: m[1].trim(), ko: m[2].trim(), wrong: 0 });
+        added++;
+      }
+    }
+    if(added === 0){ toast('형식을 확인해 주세요 (예: apple - 사과)'); return; }
+    saveWords();
+    $('bulkWordsInput').value = '';
+    renderVocabList();
+    refreshWordStatusBar();
+    toast(added + '개 단어를 추가했어요');
+  });
+
+  $('filterAllBtn').addEventListener('click', function(){
+    modalFilter = 'all';
+    $('filterAllBtn').classList.add('on');
+    $('filterWrongBtn').classList.remove('on');
+    renderVocabList();
+  });
+  $('filterWrongBtn').addEventListener('click', function(){
+    modalFilter = 'wrong';
+    $('filterWrongBtn').classList.add('on');
+    $('filterAllBtn').classList.remove('on');
+    renderVocabList();
+  });
+  $('clearWrongBtn').addEventListener('click', function(){
+    vocab.forEach(v => { v.wrong = 0; });
+    saveWords();
+    renderVocabList();
+    refreshWordStatusBar();
+    toast('오답 기록을 지웠어요');
+  });
+  $('resetDefaultWordsBtn').addEventListener('click', function(){
+    const existing = new Set(vocab.map(v => v.en.toLowerCase()));
+    let cnt = 0;
+    DEFAULT_WORDS.forEach(d => {
+      if(!existing.has(d.en.toLowerCase())){ vocab.push(Object.assign({}, d)); cnt++; }
+    });
+    saveWords();
+    renderVocabList();
+    refreshWordStatusBar();
+    toast(cnt > 0 ? cnt + '개 기본 단어를 채웠어요' : '이미 기본 단어가 모두 있어요');
+  });
+  $('clearAllWordsBtn').addEventListener('click', function(){
+    vocab = [];
+    saveWords();
+    renderVocabList();
+    refreshWordStatusBar();
+    toast('단어장을 비웠어요');
+  });
+
+  document.querySelectorAll('#quizTypeBtns .segBtn').forEach(b => b.addEventListener('click', function(){
+    wordCfg.quizType = b.dataset.qt; saveWordCfg(); syncCfgUI();
+  }));
+  document.querySelectorAll('#speedBtns .segBtn').forEach(b => b.addEventListener('click', function(){
+    wordCfg.speed = b.dataset.sp; saveWordCfg(); syncCfgUI();
+  }));
+  document.querySelectorAll('#poolBtns .segBtn').forEach(b => b.addEventListener('click', function(){
+    wordCfg.pool = b.dataset.pool; saveWordCfg(); syncCfgUI(); refreshWordStatusBar();
+  }));
+  document.querySelectorAll('#ttsBtns .segBtn').forEach(b => b.addEventListener('click', function(){
+    wordCfg.tts = (b.dataset.tts === '1'); saveWordCfg(); syncCfgUI(); refreshWordStatusBar();
+  }));
+
+  applyGameModeUI();
 
   function jump(){
     const t = nowMs();
