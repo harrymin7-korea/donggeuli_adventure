@@ -208,6 +208,10 @@
   }
   .msg.me .bubble{background:linear-gradient(150deg,#2E3A57,#1F2940);color:#fff;border-bottom-right-radius:6px}
   .msg.other .bubble{background:#fff;color:#2C3A50;border:1px solid #E6EBF3;border-bottom-left-radius:6px;box-shadow:0 2px 6px rgba(30,45,70,.05)}
+  .bubbleRow{display:flex;align-items:flex-end;gap:5px;max-width:100%}
+  .msg.me .bubbleRow{flex-direction:row-reverse}
+  .readBadge{font-size:11px;font-weight:800;color:#F5A623;line-height:1;padding-bottom:3px;flex:none;user-select:none}
+  .readBadge[hidden]{display:none}
   .meta{font-size:10.5px;color:#9AA6B8;margin-top:4px;padding:0 4px;font-weight:600}
   .dayDivider{align-self:center;font-size:11.5px;font-weight:800;color:#94A1B4;
     background:rgba(255,255,255,.92);padding:4px 13px;border-radius:999px;
@@ -477,8 +481,19 @@
 
   const KEY = {
     cleared:  'dg_cleared_v1',
-    best:     'dg_best_v1'
+    best:     'dg_best_v1',
+    device:   'dg_device_v1'
   };
+
+  /* 기기 고유 ID (역할이 바뀌어도 이 기기에서 보낸 글은 항상 내 말풍선으로 구분) */
+  const myDeviceId = (function(){
+    let id = store.getItem(KEY.device) || '';
+    if(!id){
+      id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      try{ store.setItem(KEY.device, id); }catch(e){}
+    }
+    return id;
+  })();
 
   /* PIN 은 그대로 두지 않고 간단한 해시로 다룬다 (시제품 수준) */
   function hashPin(pin){
@@ -513,7 +528,7 @@
   };
 
   let fbReady = false, fbError = '';
-  let messagesRef = null, pinsRef = null;
+  let messagesRef = null, pinsRef = null, readReceiptsRef = null;
 
   try{
     if(!window.firebase || typeof window.firebase.initializeApp !== 'function'){
@@ -523,6 +538,7 @@
     const db = firebase.database();
     messagesRef = db.ref('lounge/messages');
     pinsRef     = db.ref('lounge/pins');
+    readReceiptsRef = db.ref('lounge/readReceipts');
     fbReady = true;
   }catch(e){
     fbError = (e && e.message) || '연결하지 못했습니다';
@@ -1383,11 +1399,58 @@
 
   let messages = [];        // 서버에서 받아 둔 대화 (오래된 것부터)
   let chatAttached = false; // 지금 이 화면이 대화를 듣고 있는지
+  let readReceipts = {};    // 기기별 마지막 읽은 시각 { deviceId: ts }
+  let lastMarkedTs = 0;
+
+  function isReadByOther(ts){
+    const msgTs = Number(ts) || 0;
+    for(const devId in readReceipts){
+      if(!Object.prototype.hasOwnProperty.call(readReceipts, devId)) continue;
+      if(devId === myDeviceId) continue;
+      if((Number(readReceipts[devId]) || 0) >= msgTs) return true;
+    }
+    return false;
+  }
+
+  function updateReadBadges(){
+    const nodes = chatList.querySelectorAll('.msg.me');
+    for(let i=0;i<nodes.length;i++){
+      const el = nodes[i];
+      const badge = el.querySelector('.readBadge');
+      if(!badge) continue;
+      const ts = Number(el.dataset.ts) || 0;
+      badge.hidden = isReadByOther(ts);
+    }
+  }
+
+  function markAsRead(){
+    if(!readReceiptsRef || !chatAttached || !role || !myDeviceId) return;
+    if(document.visibilityState === 'hidden') return;
+    let latest = Date.now();
+    if(messages.length > 0){
+      const lastMsgTs = Number(messages[messages.length - 1].ts) || 0;
+      if(lastMsgTs > latest) latest = lastMsgTs;
+    }
+    if(latest <= lastMarkedTs) return;
+    lastMarkedTs = latest;
+    readReceiptsRef.child(myDeviceId).set(latest).catch(function(){});
+  }
+
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible') markAsRead();
+  });
 
   /* --- 실시간 수신: 라운지에 들어와 있는 동안만 서버를 듣는다 --- */
   function attachMessages(){
     if(!messagesRef || chatAttached) return;
     chatAttached = true;
+    lastMarkedTs = 0;
+    if(readReceiptsRef){
+      readReceiptsRef.on('value', function(snap){
+        readReceipts = snap.val() || {};
+        updateReadBadges();
+      }, function(){});
+    }
     messagesRef.on('value', function(snap){
       const out = [];
       snap.forEach(function(child){
@@ -1395,22 +1458,24 @@
         const type = (v.type === 'image') ? 'image' : 'text';
         const text = String(v.text == null ? '' : v.text);
         const senderRole = (v.senderRole === 'admin') ? 'admin' : 'user';
+        const senderDeviceId = v.senderDeviceId ? String(v.senderDeviceId) : '';
         const ts = Number(v.ts) || 0;
         if(type === 'image'){
           /* 보낼 때 canvas 로 만든 JPEG Data URL 만 받아들인다 */
           const imageData = String(v.imageData || '');
           if(!/^data:image\/(?:jpeg|png|webp);base64,/i.test(imageData)) return;
-          out.push({ id: child.key, senderRole: senderRole, type: 'image',
+          out.push({ id: child.key, senderRole: senderRole, senderDeviceId: senderDeviceId, type: 'image',
                      text: text, imageData: imageData, ts: ts });
           return;
         }
         if(!text) return;
-        out.push({ id: child.key, senderRole: senderRole, type: 'text',
+        out.push({ id: child.key, senderRole: senderRole, senderDeviceId: senderDeviceId, type: 'text',
                    text: text, imageData: '', ts: ts });
       });
       out.sort(function(a,b){ return a.ts - b.ts; });
       messages = trimForMemory(out);
       renderAll();
+      markAsRead();
       scrollToBottom(true);
     }, function(){
       toast('대화를 불러오지 못했습니다');
@@ -1435,6 +1500,7 @@
     if(!messagesRef || !chatAttached) return;
     chatAttached = false;
     messagesRef.off('value');
+    if(readReceiptsRef) readReceiptsRef.off('value');
   }
 
   /* --- 역할별 '내 화면만 비우기' 시각 (이 기기의 localStorage 에만 둔다) --- */
@@ -1496,10 +1562,15 @@
 
   function renderMessage(msg){
     const el = document.createElement('div');
-    /* 내 역할과 보낸 사람이 같으면 오른쪽, 다르면 왼쪽 */
-    const mine = (msg.senderRole === role);
+    /* 기기 ID가 있으면 기기 기준, 이전 메시지는 역할 기준으로 내 글 구분 */
+    const mine = msg.senderDeviceId
+      ? (msg.senderDeviceId === myDeviceId)
+      : (msg.senderRole === role);
     el.className = 'msg ' + (mine ? 'me' : 'other');
     el.dataset.id = msg.id;
+    el.dataset.ts = String(msg.ts || 0);
+    const row = document.createElement('div');
+    row.className = 'bubbleRow';
     const b = document.createElement('div');
     b.className = 'bubble';
     if(msg.type === 'image'){
@@ -1521,10 +1592,18 @@
     }else{
       b.textContent = msg.text;
     }
+    row.appendChild(b);
+    if(mine){
+      const badge = document.createElement('span');
+      badge.className = 'readBadge';
+      badge.textContent = '1';
+      badge.hidden = isReadByOther(msg.ts);
+      row.appendChild(badge);
+    }
     const m = document.createElement('div');
     m.className = 'meta';
     m.textContent = timeStr(msg.ts);
-    el.appendChild(b);
+    el.appendChild(row);
     el.appendChild(m);
     chatList.appendChild(el);
     return el;
@@ -1599,6 +1678,7 @@
     }
     messagesRef.push({
       senderRole: role,
+      senderDeviceId: myDeviceId,
       text: clean.slice(0, 500),
       ts: Date.now()
     }).catch(function(){
@@ -1714,6 +1794,7 @@
       if(!role) return;
       await messagesRef.push({
         senderRole: role,
+        senderDeviceId: myDeviceId,
         type: 'image',
         imageData: imageData,
         text: caption.slice(0, 500),        // 입력창에 쓰던 글은 캡션으로 함께
