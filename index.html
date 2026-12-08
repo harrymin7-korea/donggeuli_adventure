@@ -209,6 +209,20 @@
   .segBtn.armed{background:#FDE7E7;color:#C0392B;box-shadow:inset 0 0 0 2px rgba(217,83,79,.2)}
   .segBtn.danger{color:#DC2626}
   .insertHint{font-size:11.5px;font-weight:800;color:#5C6B82;margin:0 0 8px;line-height:1.4}
+  .sharedBanner{
+    border:1.5px solid #BFD8F2;background:linear-gradient(160deg,#EEF6FF,#E1EEFC);
+    border-radius:13px;padding:10px 11px;margin-bottom:9px;
+  }
+  .sharedBanner[hidden]{display:none}
+  .sharedHead{font-size:12.5px;font-weight:900;color:#1D4E89;line-height:1.35;word-break:keep-all}
+  .sharedSub{margin:4px 0 8px;font-size:11.5px;font-weight:700;color:#53779E;line-height:1.4}
+  .sharedBtns{display:flex;gap:5px;flex-wrap:wrap}
+  .sendPocketBtn{
+    width:100%;height:38px;border-radius:11px;margin-bottom:8px;
+    background:#EAF1FB;color:#2E3A57;font-size:12.5px;font-weight:800;
+  }
+  .sendPocketBtn:active{background:#DCE8F8}
+  .sendPocketBtn.armed{background:#FDE7E7;color:#C0392B;box-shadow:inset 0 0 0 2px rgba(217,83,79,.2)}
 
   /* ============ 카드 복습 ============ */
   .flipCard{
@@ -653,6 +667,15 @@
       </div>
 
       <div class="wordPane" id="wpaneList">
+        <div class="sharedBanner" id="sharedBanner" hidden>
+          <div class="sharedHead">📥 <span id="sharedBannerTitle"></span></div>
+          <p class="sharedSub" id="sharedBannerSub"></p>
+          <div class="sharedBtns">
+            <button class="segBtn" id="sharedMergeBtn" type="button">이어 담기</button>
+            <button class="segBtn" id="sharedReplaceBtn" type="button">비우고 담기</button>
+            <button class="segBtn" id="sharedDismissBtn" type="button">닫기</button>
+          </div>
+        </div>
         <div class="pocketRow editChips" id="editPocketChips"></div>
         <div class="renameRow" id="renameRow" hidden>
           <input id="renameInput" type="text" maxlength="20" placeholder="주머니 이름" autocomplete="off">
@@ -673,6 +696,7 @@
           <button class="segBtn" id="clearWrongBtn" type="button">오답 기록 지우기</button>
         </div>
         <div class="wordList" id="wordListBox"></div>
+        <button class="sendPocketBtn" id="sendPocketBtn" type="button">📤 이 주머니 상대에게 보내기</button>
         <div class="miniRow" style="margin-bottom:10px">
           <button class="segBtn" id="resetDefaultWordsBtn" type="button" style="flex:1">기본 단어 다시 채우기</button>
           <button class="segBtn danger" id="clearPocketBtn" type="button" style="flex:1">이 주머니 비우기</button>
@@ -871,6 +895,7 @@
     device:   'dg_device_v1',
     words:    'dg_words_v1',
     pockets:  'dg_pockets_v1',
+    sharedSeen: 'dg_shared_seen_v1',
     wordCfg:  'dg_word_cfg_v1',
     gameMode: 'dg_game_mode_v1'
   };
@@ -918,7 +943,7 @@
   };
 
   let fbReady = false, fbError = '';
-  let messagesRef = null, pinsRef = null, readReceiptsRef = null;
+  let messagesRef = null, pinsRef = null, readReceiptsRef = null, sharedPocketRef = null;
 
   try{
     if(!window.firebase || typeof window.firebase.initializeApp !== 'function'){
@@ -929,6 +954,7 @@
     messagesRef = db.ref('lounge/messages');
     pinsRef     = db.ref('lounge/pins');
     readReceiptsRef = db.ref('lounge/readReceipts');
+    sharedPocketRef = db.ref('lounge/sharedWordPocket');
     fbReady = true;
   }catch(e){
     fbError = (e && e.message) || '연결하지 못했습니다';
@@ -1804,7 +1830,10 @@
     const base = wordsOfPockets(selectedPocketIds());
     const wrongCnt = base.filter(function(v){ return (v.wrong || 0) > 0; }).length;
     const n = (wordCfg.pool === 'wrong') ? poolWords().length : base.length;
-    $('wordStatusInfo').textContent = poolLabel() + ' · ' + n + '개 · 오답 ' + wrongCnt + '개';
+    $('wordStatusInfo').textContent = (wordCfg.pool === 'wrong')
+      ? ('오답 복습 · ' + n + '개')
+      : (poolLabel() + ' · ' + n + '개 · 오답 ' + wrongCnt + '개');
+    if(n > 0) hidePoolEmptyNote();
     $('ttsToggleBtn').classList.toggle('on', !!wordCfg.tts);
     $('ttsToggleBtn').textContent = wordCfg.tts ? '🔊 발음 켜짐' : '🔇 발음 꺼짐';
     $('wordPauseBtn').classList.toggle('on', !!wordState.paused);
@@ -2115,6 +2144,7 @@
 
   function renderVocabList(){
     renderChips('.editChips', editPocket);
+    renderSharedBanner();
     const p = pocketById(editPocket);
     const box = $('wordListBox');
     const items = p.words.map(function(v, i){ return { v:v, i:i }; })
@@ -2170,6 +2200,122 @@
       ? ('⚠️ ' + pocketTitle(pocketById(insertPocket)) + '를 비우고 새로 담아요')
       : (pocketTitle(pocketById(insertPocket)) + '에 이어서 담아요 (중복 제외)');
     document.querySelectorAll('#wpanePack .insertHint, #wpaneBulk .insertHint').forEach(function(el){ el.textContent = hint; });
+  }
+
+  /* --- 상대 기기와 단어 주머니 주고받기 (Firebase lounge/sharedWordPocket) --- */
+  let sharedPack = null;
+  let seenSharedSig = '';
+  let toastedSharedSig = '';
+  try{ seenSharedSig = store.getItem(KEY.sharedSeen) || ''; }catch(e){}
+
+  function sharedSig(p){
+    return p ? (String(p.senderDeviceId || '') + '|' + String(p.sentAt || 0)) : '';
+  }
+  function normalizeShared(v){
+    if(!v || typeof v !== 'object') return null;
+    let arr = v.words;
+    if(arr && typeof arr === 'object' && !Array.isArray(arr)){
+      const keys = Object.keys(arr).filter(function(k){ return /^\d+$/.test(k); })
+        .sort(function(a,b){ return Number(a) - Number(b); });
+      arr = keys.map(function(k){ return arr[k]; });
+    }
+    const words = cleanList(arr);
+    if(words.length === 0) return null;
+    return {
+      name: String(v.name || '받은 단어').slice(0, 24),
+      words: words,
+      senderDeviceId: String(v.senderDeviceId || ''),
+      sentAt: Number(v.sentAt) || 0
+    };
+  }
+  function incomingShared(){
+    if(!sharedPack) return null;
+    if(sharedPack.senderDeviceId && sharedPack.senderDeviceId === myDeviceId) return null;
+    if(sharedSig(sharedPack) === seenSharedSig) return null;
+    return sharedPack;
+  }
+  function renderSharedBanner(){
+    const box = $('sharedBanner');
+    if(!box) return;
+    const p = incomingShared();
+    if(!p){ box.hidden = true; return; }
+    $('sharedBannerTitle').textContent = '상대방이 보낸 단어: "' + p.name + '" (' + p.words.length + '개)';
+    $('sharedBannerSub').textContent = pocketTitle(pocketById(editPocket)) + '에 담을 수 있어요. 담을 주머니를 먼저 고르세요.';
+    box.hidden = false;
+  }
+  function markSharedSeen(p){
+    seenSharedSig = sharedSig(p);
+    try{ store.setItem(KEY.sharedSeen, seenSharedSig); }catch(e){}
+    renderSharedBanner();
+  }
+  function receiveShared(mode){
+    const p = incomingShared();
+    if(!p) return;
+    const target = pocketById(editPocket);
+    const r = insertWords(editPocket, p.words, mode === 'replace' ? 'replace' : 'merge');
+    markSharedSeen(p);
+    if(mode === 'replace') toast(target.name + '를 비우고 ' + r.added + '개를 담았어요');
+    else toast(r.added > 0 ? (target.name + '에 ' + r.added + '개를 담았어요') : '이미 다 들어 있어요');
+  }
+
+  /* 보내기는 두 번 눌러 확인한다 */
+  let sendArmTimer = 0;
+  function disarmSendPocket(){
+    const b = $('sendPocketBtn');
+    if(!b) return;
+    b.classList.remove('armed');
+    b.textContent = '📤 이 주머니 상대에게 보내기';
+    clearTimeout(sendArmTimer);
+  }
+  $('sendPocketBtn').addEventListener('click', function(){
+    const b = $('sendPocketBtn');
+    const p = pocketById(editPocket);
+    if(p.words.length === 0){ toast('이 주머니에 보낼 단어가 없어요'); return; }
+    if(!b.classList.contains('armed')){
+      b.classList.add('armed');
+      b.textContent = '정말 보낼까요? (' + p.words.length + '개)';
+      clearTimeout(sendArmTimer);
+      sendArmTimer = setTimeout(disarmSendPocket, 4000);
+      return;
+    }
+    disarmSendPocket();
+    if(!sharedPocketRef || !fbReady){ toast('서버에 연결하지 못해 보낼 수 없어요'); return; }
+    const payload = {
+      name: String(p.name || '').slice(0, 24) || '단어 주머니',
+      words: p.words.slice(0, 300).map(function(w){
+        return { en: String(w.en).slice(0, 60), ko: String(w.ko).slice(0, 60) };
+      }),
+      senderDeviceId: myDeviceId,
+      sentAt: Date.now()
+    };
+    b.disabled = true;
+    sharedPocketRef.set(payload).then(function(){
+      b.disabled = false;
+      toast('상대방에게 단어 주머니를 보냈어요!');
+    }).catch(function(){
+      b.disabled = false;
+      toast('보내지 못했어요. 잠시 후 다시 시도해 주세요');
+    });
+  });
+
+  $('sharedMergeBtn').addEventListener('click', function(){ receiveShared('merge'); });
+  $('sharedReplaceBtn').addEventListener('click', function(){ receiveShared('replace'); });
+  $('sharedDismissBtn').addEventListener('click', function(){
+    const p = incomingShared();
+    if(p) markSharedSeen(p);
+    toast('알림을 닫았어요');
+  });
+
+  if(sharedPocketRef){
+    sharedPocketRef.on('value', function(snap){
+      sharedPack = normalizeShared(snap.val());
+      const p = incomingShared();
+      if(p && sharedSig(p) !== toastedSharedSig){
+        toastedSharedSig = sharedSig(p);
+        toast('상대방이 단어 주머니를 보냈어요');
+      }
+      renderSharedBanner();
+    }, function(){ /* 권한·네트워크 오류는 조용히 넘어간다 */ });
   }
 
   /* 담기: replace = 기존을 비우고 담기(같은 단어의 오답 기록은 살린다) */
@@ -3503,6 +3649,7 @@
     get editPocket(){ return editPocket; },
     get listCount(){ return $('wordListBox') ? $('wordListBox').querySelectorAll('.wordItem').length : 0; },
     get cardState(){ return { target: cardTarget, pos: cardReview.pos, total: cardReview.total, done: cardReview.done, again: cardReview.again, revealed: cardReview.revealed, en: ($('cardEn')||{}).textContent, ko: ($('cardKo')||{}).textContent }; },
+    get shared(){ return { pack: sharedPack ? { name: sharedPack.name, count: sharedPack.words.length, sender: sharedPack.senderDeviceId, sentAt: sharedPack.sentAt, mine: sharedPack.senderDeviceId === myDeviceId } : null, incoming: !!incomingShared(), banner: $('sharedBanner') ? !$('sharedBanner').hidden : false, seen: seenSharedSig }; },
     get items(){ return game.items.map(i=>({x:i.x,y:i.y,type:i.type})); }
   };
 
