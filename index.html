@@ -555,7 +555,8 @@
       <p class="sheetSub" id="vocabSummary">맞추면 +10점(연속 보너스), 틀리거나 놓치면 -5점!</p>
       <div class="wordTabs">
         <button class="wordTab on" type="button" data-wtab="list">단어 관리</button>
-        <button class="wordTab" type="button" data-wtab="bulk">한꺼번에 입력</button>
+        <button class="wordTab" type="button" data-wtab="pack">교재 단어</button>
+        <button class="wordTab" type="button" data-wtab="bulk">붙여넣기</button>
         <button class="wordTab" type="button" data-wtab="cfg">게임 설정</button>
       </div>
 
@@ -577,6 +578,11 @@
           <button class="segBtn" id="resetDefaultWordsBtn" type="button" style="flex:1">기본 단어 다시 채우기</button>
           <button class="segBtn" id="clearAllWordsBtn" type="button" style="flex:1;color:#DC2626">모두 지우기</button>
         </div>
+      </div>
+
+      <div class="wordPane" id="wpanePack" hidden>
+        <p class="sheetSub" style="margin:0 0 10px">목요영어모임 교재의 ‘꼭 알아둘 단어’예요. 누르면 내 단어장에 들어갑니다.</p>
+        <div id="packListBox"></div>
       </div>
 
       <div class="wordPane" id="wpaneBulk" hidden>
@@ -1421,6 +1427,42 @@
     { en:'promise', ko:'약속하다', wrong:0 }
   ];
 
+  /* --- 목요영어모임 교재의 '꼭 알아둘 단어' 팩 (교재 단어 탭) --- */
+  const WORD_PACKS = [
+    {
+      id: 'w49-basic',
+      title: '2026-W49 · 일상 속 소리 (초급)',
+      words: [
+        { en:'sound', ko:'소리' },
+        { en:'quiet', ko:'조용한' },
+        { en:'noisy', ko:'시끄러운' },
+        { en:'rain', ko:'비, 빗소리' },
+        { en:'voice', ko:'목소리' },
+        { en:'music', ko:'음악' },
+        { en:'noise', ko:'소음' },
+        { en:'relax', ko:'휴식하다, 편안해지다' },
+        { en:'remember', ko:'기억하다, 떠올리다' },
+        { en:'background', ko:'배경, 배경음' }
+      ]
+    },
+    {
+      id: 'w49-inter',
+      title: '2026-W49 · 일상 속 소리 (중급)',
+      words: [
+        { en:'soundscape', ko:'한 공간을 이루는 소리 환경' },
+        { en:'ambient', ko:'주변의, 배경의' },
+        { en:'distraction', ko:'집중을 흐트러뜨리는 것' },
+        { en:'volume', ko:'음량' },
+        { en:'acoustics', ko:'음향' },
+        { en:'soothing', ko:'마음을 진정시키는' },
+        { en:'overwhelming', ko:'압도적인, 감당하기 힘든' },
+        { en:'sensitivity', ko:'민감함' },
+        { en:'interruption', ko:'방해, 중단' },
+        { en:'association', ko:'연관, 연상' }
+      ]
+    }
+  ];
+
   function loadWords(){
     try{
       const arr = JSON.parse(store.getItem(KEY.words) || 'null');
@@ -1770,6 +1812,46 @@
     });
   }
 
+  function renderWordPacks(){
+    const box = $('packListBox');
+    if(!box) return;
+    box.innerHTML = '';
+    WORD_PACKS.forEach(function(pack){
+      const card = document.createElement('div');
+      card.style.cssText = 'border:1.5px solid #E1E7F0;border-radius:14px;padding:12px;margin-bottom:10px;background:#F9FBFE';
+      const title = document.createElement('div');
+      title.style.cssText = 'font-size:14px;font-weight:800;color:#22304A;margin-bottom:2px';
+      title.textContent = pack.title;
+      const sub = document.createElement('div');
+      sub.style.cssText = 'font-size:12px;color:#65748A;font-weight:700;margin-bottom:8px';
+      sub.textContent = pack.words.length + '개 단어 · ' + pack.words.slice(0,3).map(w => w.en).join(', ') + ' …';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btnSolid';
+      btn.style.cssText = 'width:100%;height:38px;border-radius:11px;font-size:13.5px;font-weight:800';
+      btn.textContent = '이 단어장에 넣기';
+      btn.addEventListener('click', function(){
+        const have = {};
+        vocab.forEach(v => { have[String(v.en).toLowerCase()] = true; });
+        let added = 0;
+        pack.words.forEach(function(w){
+          if(have[w.en.toLowerCase()]) return;
+          vocab.unshift({ en: w.en, ko: w.ko, wrong: 0 });
+          have[w.en.toLowerCase()] = true;
+          added++;
+        });
+        saveWords();
+        renderVocabList();
+        refreshWordStatusBar();
+        toast(added > 0 ? (added + '개 단어를 넣었어요') : '이미 다 들어 있어요');
+      });
+      card.appendChild(title);
+      card.appendChild(sub);
+      card.appendChild(btn);
+      box.appendChild(card);
+    });
+  }
+
   function syncCfgUI(){
     document.querySelectorAll('#quizTypeBtns .segBtn').forEach(b => b.classList.toggle('on', b.dataset.qt === wordCfg.quizType));
     document.querySelectorAll('#speedBtns .segBtn').forEach(b => b.classList.toggle('on', b.dataset.sp === wordCfg.speed));
@@ -1799,6 +1881,7 @@
     wordState.paused = true;
     refreshWordStatusBar();
     renderVocabList();
+    renderWordPacks();
     syncCfgUI();
     $('wordModal').classList.remove('hidden');
   });
@@ -1815,6 +1898,7 @@
       const t = tab.dataset.wtab;
       document.querySelectorAll('.wordTab').forEach(x => x.classList.toggle('on', x === tab));
       $('wpaneList').hidden = (t !== 'list');
+      $('wpanePack').hidden = (t !== 'pack');
       $('wpaneBulk').hidden = (t !== 'bulk');
       $('wpaneCfg').hidden = (t !== 'cfg');
     });
