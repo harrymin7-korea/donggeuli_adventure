@@ -173,7 +173,7 @@
 
   /* ============ 단어장 모달 ============ */
   #wordModal{padding:14px}
-  .wordCard{max-width:382px;padding:18px 14px 16px}
+  #wordModal .wordCard{max-width:382px;padding:18px 14px 16px}
   .wordTabs{display:flex;gap:4px;margin-bottom:12px}
   .wordTab{
     flex:1 1 0;min-width:0;height:34px;border-radius:10px;background:#F2F5FA;
@@ -281,12 +281,12 @@
     width:24px;height:24px;border-radius:8px;background:#EEF2F7;color:#65748A;
     font-size:12px;font-weight:800;flex:none;
   }
-  .cfgRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-  .cfgLabel{font-size:12.5px;font-weight:800;color:#47566C}
-  .segBtns{display:flex;gap:4px}
+  .cfgRow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .cfgLabel{font-size:12.5px;font-weight:800;color:#47566C;white-space:nowrap;flex:0 0 auto}
+  .segBtns{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin-left:auto}
   .segBtn{
     padding:6px 9px;border-radius:9px;background:#F2F5FA;
-    font-size:12px;font-weight:800;color:#65748A;
+    font-size:12px;font-weight:800;color:#65748A;white-space:nowrap;flex:0 0 auto;
   }
   .segBtn.on{background:#2E3A57;color:#fff}
 
@@ -2068,7 +2068,13 @@
 
   /* --- 주머니 칩 그리기 (단어 관리 / 교재 단어 / 붙여넣기 공용) --- */
   function chipLabel(p){
-    const nm = String(p.name || '').replace(/주머니/g, '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+    const nm = String(p.name || '')
+      .replace(/주머니/g, ' ')
+      .replace(/[()]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^\d+\s*/, '')
+      .trim();
     return nm || ('주머니 ' + pocketNo(p));
   }
   function renderChips(selector, activeId){

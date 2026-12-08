@@ -151,16 +151,100 @@
     box-shadow:0 3px 8px rgba(60,110,150,.15);
   }
   .miniPill.on{background:#2E3A57;color:#fff}
+  .poolPresets{
+    display:flex;gap:5px;justify-content:center;
+    pointer-events:auto;
+  }
+  .presetPill{
+    font-size:10.5px;font-weight:800;color:#2E3A57;letter-spacing:-.2px;
+    background:rgba(255,255,255,.86);border:1.5px solid rgba(255,255,255,.95);
+    padding:5px 9px;border-radius:999px;box-shadow:0 3px 8px rgba(60,110,150,.14);
+    white-space:nowrap;
+  }
+  .presetPill.on{background:#2E3A57;color:#fff;border-color:#2E3A57}
+  .presetPill:active{transform:scale(.96)}
+  .wordEmpty{
+    pointer-events:none;align-self:center;text-align:center;
+    font-size:12px;font-weight:800;line-height:1.45;color:#fff;
+    background:rgba(62,104,138,.5);padding:9px 14px;border-radius:14px;
+    backdrop-filter:blur(3px);max-width:320px;
+  }
+  .wordEmpty[hidden]{display:none}
 
   /* ============ 단어장 모달 ============ */
-  .wordCard{max-width:360px;padding:18px 16px 16px}
-  .wordTabs{display:flex;gap:6px;margin-bottom:12px}
+  #wordModal{padding:14px}
+  #wordModal .wordCard{max-width:382px;padding:18px 14px 16px}
+  .wordTabs{display:flex;gap:4px;margin-bottom:12px}
   .wordTab{
-    flex:1;height:36px;border-radius:11px;background:#F2F5FA;
-    font-size:12.5px;font-weight:800;color:#65748A;
+    flex:1 1 0;min-width:0;height:34px;border-radius:10px;background:#F2F5FA;
+    font-size:11px;font-weight:800;color:#65748A;letter-spacing:-.3px;
+    padding:0 1px;white-space:nowrap;
   }
   .wordTab.on{background:#2E3A57;color:#fff}
   .wordPane[hidden]{display:none}
+  .pocketRow{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}
+  .pocketChip{
+    min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;
+    background:#F2F5FA;border-radius:11px;padding:6px 4px;line-height:1.2;
+    font-size:11px;font-weight:800;color:#65748A;
+  }
+  .pocketChip .pcIdx{font-size:14px;font-weight:900;color:#2E3A57;line-height:1}
+  .pocketChip .pcName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5C6B82}
+  .pocketChip .pcCnt{font-size:10px;font-weight:800;color:#9AA6B8}
+  .pocketChip.on{background:#2E3A57}
+  .pocketChip.on .pcIdx{color:#FFDE9E}
+  .pocketChip.on .pcName{color:#fff}
+  .pocketChip.on .pcCnt{color:#C9D6E8}
+  .renameRow{display:flex;gap:6px;margin-bottom:8px}
+  .renameRow[hidden]{display:none}
+  .renameRow input{
+    flex:1;min-width:0;height:38px;border-radius:11px;border:1.5px solid #E1E7F0;
+    background:#F7F9FC;padding:0 10px;font-size:13.5px;color:#22304A;outline:none;
+  }
+  .miniRow{
+    display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+    justify-content:space-between;margin-bottom:8px;
+  }
+  .segBtns.wrap{flex-wrap:wrap;justify-content:flex-end}
+  .segBtn.armed{background:#FDE7E7;color:#C0392B;box-shadow:inset 0 0 0 2px rgba(217,83,79,.2)}
+  .segBtn.danger{color:#DC2626}
+  .insertHint{font-size:11.5px;font-weight:800;color:#5C6B82;margin:0 0 8px;line-height:1.4}
+
+  /* ============ 카드 복습 ============ */
+  .flipCard{
+    position:relative;border-radius:18px;border:2px solid #DDE7F4;
+    background:linear-gradient(170deg,#F8FBFF,#E8F0FB);
+    padding:12px 14px 12px;text-align:center;cursor:pointer;min-height:120px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    box-shadow:0 6px 16px rgba(60,110,150,.1);
+  }
+  .flipCard:active{transform:scale(.995)}
+  .flipTag{font-size:10.5px;font-weight:800;color:#7C8BA0;letter-spacing:-.2px}
+  .flipEn{font-size:25px;font-weight:900;color:#1F2940;margin:6px 0 0;word-break:break-word;line-height:1.2}
+  .cardSpeak{
+    margin-top:8px;font-size:11.5px;font-weight:800;color:#2E3A57;
+    background:#fff;border:1.5px solid #DDE7F4;border-radius:999px;padding:5px 12px;
+  }
+  .cardSpeak:active{background:#EFF3FA}
+  .flipKo{
+    display:none;margin-top:10px;font-size:17px;font-weight:800;color:#2E3A57;
+    line-height:1.35;word-break:keep-all;
+  }
+  .flipCard.revealed .flipKo{display:block}
+  .flipHint{font-size:11px;font-weight:800;color:#9AA6B8;margin-top:8px}
+  .flipCard.revealed .flipHint{display:none}
+  .cardActions{display:flex;gap:8px;margin-top:10px}
+  .cardActions[hidden]{display:none}
+  .cardBtn{flex:1;height:46px;border-radius:14px;font-size:14px;font-weight:800}
+  .cardBtn.known{background:#DCFCE7;color:#14532D;border:2px solid #86EFAC}
+  .cardBtn.again{background:#FFF1E8;color:#9A3412;border:2px solid #FDBA74}
+  .cardBtn:active{transform:translateY(2px)}
+  .cardDone{text-align:center;padding:10px 4px 4px}
+  .cardDone[hidden]{display:none}
+  .cardDoneTitle{margin:0 0 6px;font-size:16px;font-weight:900;color:#22304A}
+  .cardDoneSub{margin:0 0 12px;font-size:12.5px;font-weight:700;color:#65748A;line-height:1.5}
+  .cardProgress{text-align:center;font-size:11.5px;font-weight:800;color:#8B98AC;margin-top:9px;font-variant-numeric:tabular-nums}
+  .cardStage[hidden]{display:none}
   .addRow{display:flex;gap:6px;margin-bottom:10px}
   .addRow input{
     flex:1;min-width:0;height:40px;border-radius:11px;border:1.5px solid #E1E7F0;
@@ -197,12 +281,12 @@
     width:24px;height:24px;border-radius:8px;background:#EEF2F7;color:#65748A;
     font-size:12px;font-weight:800;flex:none;
   }
-  .cfgRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-  .cfgLabel{font-size:12.5px;font-weight:800;color:#47566C}
-  .segBtns{display:flex;gap:4px}
+  .cfgRow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .cfgLabel{font-size:12.5px;font-weight:800;color:#47566C;white-space:nowrap;flex:0 0 auto}
+  .segBtns{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin-left:auto}
   .segBtn{
     padding:6px 9px;border-radius:9px;background:#F2F5FA;
-    font-size:12px;font-weight:800;color:#65748A;
+    font-size:12px;font-weight:800;color:#65748A;white-space:nowrap;flex:0 0 auto;
   }
   .segBtn.on{background:#2E3A57;color:#fff}
 
@@ -479,13 +563,20 @@
     </div>
 
     <div class="wordWrap" id="wordWrap" hidden>
+      <div class="poolPresets" id="poolPresets">
+        <button class="presetPill" type="button" data-preset="recent">최근만</button>
+        <button class="presetPill" type="button" data-preset="mix12">섞기 1+2</button>
+        <button class="presetPill" type="button" data-preset="all">전체</button>
+        <button class="presetPill" type="button" data-preset="wrong">오답 복습</button>
+      </div>
       <div class="wordBar">
-        <span class="wordInfo" id="wordStatusInfo">단어 24개 · 오답 0개</span>
+        <span class="wordInfo" id="wordStatusInfo">주머니 1·2·3 · 24개 · 오답 0개</span>
         <div class="wordMiniBtns">
           <button class="miniPill" id="ttsToggleBtn" type="button">🔊 발음</button>
           <button class="miniPill" id="wordPauseBtn" type="button">⏸ 일시정지</button>
         </div>
       </div>
+      <div class="wordEmpty" id="wordEmptyNote" hidden></div>
       <div class="wordChoices" id="wordChoices"></div>
       <form class="wordTypeForm" id="wordTypeForm" autocomplete="off" hidden>
         <input class="wordTypeInput" id="wordTypeInput" type="text" placeholder="정답을 입력하세요" autocomplete="off">
@@ -557,37 +648,94 @@
         <button class="wordTab on" type="button" data-wtab="list">단어 관리</button>
         <button class="wordTab" type="button" data-wtab="pack">교재 단어</button>
         <button class="wordTab" type="button" data-wtab="bulk">붙여넣기</button>
+        <button class="wordTab" type="button" data-wtab="card">카드 복습</button>
         <button class="wordTab" type="button" data-wtab="cfg">게임 설정</button>
       </div>
 
       <div class="wordPane" id="wpaneList">
+        <div class="pocketRow editChips" id="editPocketChips"></div>
+        <div class="renameRow" id="renameRow" hidden>
+          <input id="renameInput" type="text" maxlength="20" placeholder="주머니 이름" autocomplete="off">
+          <button class="addBtn" id="renameSaveBtn" type="button">저장</button>
+          <button class="segBtn" id="renameCancelBtn" type="button">취소</button>
+        </div>
         <div class="addRow">
           <input id="newEnInput" type="text" placeholder="영어 단어 (예: achieve)" autocomplete="off">
           <input id="newKoInput" type="text" placeholder="뜻 (예: 성취하다)" autocomplete="off">
           <button class="addBtn" id="addWordBtn" type="button">추가</button>
         </div>
-        <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:4px">
+        <div class="miniRow">
           <div class="segBtns">
             <button class="segBtn on" id="filterAllBtn" type="button">전체</button>
             <button class="segBtn" id="filterWrongBtn" type="button">오답만</button>
           </div>
+          <button class="segBtn" id="renameToggleBtn" type="button">✎ 이름 바꾸기</button>
           <button class="segBtn" id="clearWrongBtn" type="button">오답 기록 지우기</button>
         </div>
         <div class="wordList" id="wordListBox"></div>
-        <div style="display:flex;gap:6px;margin-bottom:10px">
+        <div class="miniRow" style="margin-bottom:10px">
           <button class="segBtn" id="resetDefaultWordsBtn" type="button" style="flex:1">기본 단어 다시 채우기</button>
-          <button class="segBtn" id="clearAllWordsBtn" type="button" style="flex:1;color:#DC2626">모두 지우기</button>
+          <button class="segBtn danger" id="clearPocketBtn" type="button" style="flex:1">이 주머니 비우기</button>
         </div>
       </div>
 
       <div class="wordPane" id="wpanePack" hidden>
-        <p class="sheetSub" style="margin:0 0 10px">목요영어모임 교재의 ‘꼭 알아둘 단어’예요. 누르면 내 단어장에 들어갑니다.</p>
+        <p class="sheetSub" style="margin:0 0 8px">목요영어모임 교재의 ‘꼭 알아둘 단어’예요. 담을 주머니와 방식을 골라 주세요.</p>
+        <div class="pocketRow insertChips"></div>
+        <div class="miniRow" style="margin-bottom:6px">
+          <div class="segBtns">
+            <button class="segBtn on" type="button" data-imode="merge">이어 담기</button>
+            <button class="segBtn" type="button" data-imode="replace">기존 비우고 담기</button>
+          </div>
+        </div>
+        <p class="insertHint" id="insertTargetLabel"></p>
         <div id="packListBox"></div>
       </div>
 
       <div class="wordPane" id="wpaneBulk" hidden>
+        <p class="sheetSub" style="margin:0 0 8px">한 줄에 하나씩, 영어 - 뜻 순서로 붙여넣어 주세요.</p>
+        <div class="pocketRow insertChips" style="margin-bottom:6px"></div>
+        <div class="miniRow" style="margin-bottom:6px">
+          <div class="segBtns">
+            <button class="segBtn on" type="button" data-imode="merge">이어 담기</button>
+            <button class="segBtn" type="button" data-imode="replace">기존 비우고 담기</button>
+          </div>
+        </div>
+        <p class="insertHint"></p>
         <textarea class="bulkArea" id="bulkWordsInput" placeholder="한 줄에 하나씩 입력하세요&#10;예)&#10;negotiate - 협상하다&#10;postpone: 연기하다&#10;confirm, 확인하다"></textarea>
-        <button class="btnSolid" id="bulkAddBtn" type="button" style="width:100%;height:42px;border-radius:12px;font-size:14px;font-weight:800;margin-bottom:12px">한꺼번에 추가하기</button>
+        <button class="btnSolid" id="bulkAddBtn" type="button" style="width:100%;height:42px;border-radius:12px;font-size:14px;font-weight:800;margin-bottom:12px">한꺼번에 담기</button>
+      </div>
+
+      <div class="wordPane" id="wpaneCard" hidden>
+        <div class="miniRow" style="margin-bottom:10px">
+          <span class="cfgLabel">복습 범위</span>
+          <div class="segBtns wrap" id="cardTargetBtns">
+            <button class="segBtn" type="button" data-ct="p1">주머니 1</button>
+            <button class="segBtn" type="button" data-ct="p2">주머니 2</button>
+            <button class="segBtn" type="button" data-ct="p3">주머니 3</button>
+            <button class="segBtn on" type="button" data-ct="all">전체</button>
+            <button class="segBtn" type="button" data-ct="wrong">오답만</button>
+          </div>
+        </div>
+        <div class="cardStage" id="cardStage">
+          <div class="flipCard" id="cardFlip" role="button" tabindex="0" aria-label="카드를 누르면 뜻이 보여요">
+            <div class="flipTag" id="cardTag">주머니 1 (최근)</div>
+            <div class="flipEn" id="cardEn">achieve</div>
+            <button class="cardSpeak" id="cardSpeakBtn" type="button">🔊 발음</button>
+            <div class="flipKo" id="cardKo">성취하다</div>
+            <div class="flipHint" id="cardHint">카드를 누르면 뜻이 보여요</div>
+          </div>
+        </div>
+        <div class="cardActions" id="cardActions" hidden>
+          <button class="cardBtn known" id="cardKnownBtn" type="button">외웠어요</button>
+          <button class="cardBtn again" id="cardAgainBtn" type="button">다시 볼래요</button>
+        </div>
+        <div class="cardDone" id="cardDoneBox" hidden>
+          <p class="cardDoneTitle" id="cardDoneTitle">복습 끝!</p>
+          <p class="cardDoneSub" id="cardDoneSub"></p>
+          <button class="btnSolid" id="cardRestartBtn" type="button" style="width:100%;height:42px;border-radius:12px;font-size:14px;font-weight:800">다시 시작</button>
+        </div>
+        <div class="cardProgress" id="cardProgress"></div>
       </div>
 
       <div class="wordPane" id="wpaneCfg" hidden>
@@ -605,6 +753,23 @@
             <button class="segBtn" type="button" data-sp="slow">느림</button>
             <button class="segBtn" type="button" data-sp="normal">보통</button>
             <button class="segBtn" type="button" data-sp="fast">빠름</button>
+          </div>
+        </div>
+        <div class="cfgRow" style="align-items:flex-start">
+          <span class="cfgLabel">출제 주머니</span>
+          <div class="segBtns" id="cfgPocketBtns">
+            <button class="segBtn" type="button" data-pk="p1">주머니 1</button>
+            <button class="segBtn" type="button" data-pk="p2">주머니 2</button>
+            <button class="segBtn" type="button" data-pk="p3">주머니 3</button>
+          </div>
+        </div>
+        <div class="cfgRow" style="align-items:flex-start">
+          <span class="cfgLabel">바로 선택</span>
+          <div class="segBtns wrap" id="cfgPresetBtns">
+            <button class="segBtn" type="button" data-preset="recent">최근만</button>
+            <button class="segBtn" type="button" data-preset="mix12">섞기(1+2)</button>
+            <button class="segBtn" type="button" data-preset="all">전체</button>
+            <button class="segBtn" type="button" data-preset="wrong">오답 복습</button>
           </div>
         </div>
         <div class="cfgRow">
@@ -705,6 +870,7 @@
     best:     'dg_best_v1',
     device:   'dg_device_v1',
     words:    'dg_words_v1',
+    pockets:  'dg_pockets_v1',
     wordCfg:  'dg_word_cfg_v1',
     gameMode: 'dg_game_mode_v1'
   };
@@ -865,6 +1031,7 @@
     canvas.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     buildDecor();
+    recalcWordFloor();
   }
 
   function buildDecor(){
@@ -1398,7 +1565,7 @@
   }
 
   /* =========================================================
-     1-2. 영단어 낙하 공부 모드
+     1-2. 영단어 낙하 공부 모드 · 단어 주머니 3개 · 카드 복습
      ========================================================= */
   const DEFAULT_WORDS = [
     { en:'negotiate', ko:'협상하다', wrong:0 },
@@ -1463,33 +1630,103 @@
     }
   ];
 
-  function loadWords(){
+  /* --- 단어 주머니 (최근 / 지난번 / 내 단어) --- */
+  const POCKET_META = [
+    { id:'p1', name:'주머니 1 (최근)' },
+    { id:'p2', name:'주머니 2 (지난번)' },
+    { id:'p3', name:'주머니 3 (내 단어)' }
+  ];
+  const ALL_POCKETS = ['p1', 'p2', 'p3'];
+
+  function normWord(w){
+    return {
+      en: String((w && w.en) || '').trim(),
+      ko: String((w && w.ko) || '').trim(),
+      wrong: Math.max(0, Math.floor(Number(w && w.wrong) || 0))
+    };
+  }
+  function cleanList(arr){
+    if(!Array.isArray(arr)) return [];
+    return arr.filter(function(x){ return x && x.en && x.ko; }).map(normWord);
+  }
+  function defaultPockets(){
+    return POCKET_META.map(function(m){
+      return { id:m.id, name:m.name, words: m.id === 'p1' ? DEFAULT_WORDS.map(normWord) : [] };
+    });
+  }
+  /* 예전 단어장(dg_words_v1)은 주머니 1로 안전하게 옮긴다 */
+  function loadPockets(){
     try{
-      const arr = JSON.parse(store.getItem(KEY.words) || 'null');
-      if(Array.isArray(arr) && arr.length > 0){
-        return arr.filter(x => x && x.en && x.ko).map(x => ({
-          en: String(x.en).trim(), ko: String(x.ko).trim(), wrong: Number(x.wrong) || 0
-        }));
+      const raw = store.getItem(KEY.pockets);
+      if(raw){
+        const arr = JSON.parse(raw);
+        if(Array.isArray(arr) && arr.length){
+          return POCKET_META.map(function(m, i){
+            const hit = arr.filter(function(p){ return p && p.id === m.id; })[0];
+            const src = hit || arr[i] || {};
+            const nm = (typeof src.name === 'string' && src.name.trim()) ? src.name.trim().slice(0, 20) : m.name;
+            return { id:m.id, name:nm, words:cleanList(src.words) };
+          });
+        }
       }
     }catch(e){}
-    return DEFAULT_WORDS.map(x => Object.assign({}, x));
-  }
-  function saveWords(){
-    try{ store.setItem(KEY.words, JSON.stringify(vocab)); }catch(e){}
+    let legacy = [];
+    try{ legacy = cleanList(JSON.parse(store.getItem(KEY.words) || 'null')); }catch(e){}
+    if(legacy.length > 0){
+      return POCKET_META.map(function(m){
+        return { id:m.id, name:m.name, words: m.id === 'p1' ? legacy : [] };
+      });
+    }
+    return defaultPockets();
   }
 
-  let vocab = loadWords();
+  let pockets = loadPockets();
+  function savePockets(){
+    try{ store.setItem(KEY.pockets, JSON.stringify(pockets)); }catch(e){}
+  }
+  savePockets();   /* 첫 로드 시 마이그레이션 결과를 바로 굳힌다 */
+
+  function pocketById(id){
+    for(let i=0;i<pockets.length;i++){ if(pockets[i].id === id) return pockets[i]; }
+    return pockets[0];
+  }
+  function pocketNo(p){ return p ? String(POCKET_META.map(function(m){ return m.id; }).indexOf(p.id) + 1) : '?'; }
+  function pocketTitle(p){ return p ? p.name : ''; }
+  function wordsOfPockets(ids){
+    const seen = {}, out = [];
+    ids.forEach(function(id){
+      pocketById(id).words.forEach(function(w){
+        const k = String(w.en).toLowerCase();
+        if(seen[k]) return;
+        seen[k] = true;
+        out.push(w);
+      });
+    });
+    return out;
+  }
+  function allWords(){ return wordsOfPockets(ALL_POCKETS); }
+  function pocketOfWord(w){
+    for(let i=0;i<pockets.length;i++){
+      if(pockets[i].words.indexOf(w) >= 0) return pockets[i];
+    }
+    return null;
+  }
+
   let wordCfg = (function(){
     try{
       const c = JSON.parse(store.getItem(KEY.wordCfg) || '{}') || {};
+      let cp = Array.isArray(c.pockets) ? c.pockets.filter(function(id){ return ALL_POCKETS.indexOf(id) >= 0; }) : null;
+      if(!cp || cp.length === 0) cp = ALL_POCKETS.slice();
+      cp = ALL_POCKETS.filter(function(id){ return cp.indexOf(id) >= 0; });
       return {
         quizType: (c.quizType === 'ko2en' || c.quizType === 'type') ? c.quizType : 'en2ko',
         speed: (c.speed === 'slow' || c.speed === 'fast') ? c.speed : 'normal',
         pool: (c.pool === 'wrong') ? 'wrong' : 'all',
-        tts: (c.tts === false) ? false : true
+        tts: (c.tts === false) ? false : true,
+        pockets: cp
       };
     }catch(e){
-      return { quizType:'en2ko', speed:'normal', pool:'all', tts:true };
+      return { quizType:'en2ko', speed:'normal', pool:'all', tts:true, pockets:ALL_POCKETS.slice() };
     }
   })();
   function saveWordCfg(){
@@ -1506,8 +1743,9 @@
     locked: false
   };
 
-  function speakWord(text){
-    if(!wordCfg.tts || !window.speechSynthesis) return;
+  function speakWord(text, force){
+    if(!force && !wordCfg.tts) return;
+    if(!window.speechSynthesis) return;
     try{
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
@@ -1517,12 +1755,35 @@
     }catch(e){}
   }
 
-  function activePool(){
-    if(wordCfg.pool === 'wrong'){
-      const w = vocab.filter(v => (v.wrong || 0) > 0);
-      if(w.length > 0) return w;
-    }
-    return vocab;
+  /* --- 출제 범위 --- */
+  function selectedPocketIds(){
+    const ids = ALL_POCKETS.filter(function(id){ return wordCfg.pockets.indexOf(id) >= 0; });
+    return ids;
+  }
+  function poolWords(){
+    let base = wordsOfPockets(selectedPocketIds());
+    if(wordCfg.pool === 'wrong') base = base.filter(function(v){ return (v.wrong || 0) > 0; });
+    return base;
+  }
+  function poolLabel(){
+    if(wordCfg.pool === 'wrong') return '오답 복습';
+    const ids = selectedPocketIds();
+    if(ids.length === 0) return '주머니 없음';
+    return '주머니 ' + ids.map(function(id){ return String(ALL_POCKETS.indexOf(id) + 1); }).join('·');
+  }
+  function currentPreset(){
+    const ids = selectedPocketIds().join(',');
+    if(wordCfg.pool === 'wrong') return 'wrong';
+    if(ids === 'p1') return 'recent';
+    if(ids === 'p1,p2') return 'mix12';
+    if(ids === 'p1,p2,p3') return 'all';
+    return '';
+  }
+  function syncPresetUI(){
+    const cur = currentPreset();
+    document.querySelectorAll('[data-preset]').forEach(function(b){
+      b.classList.toggle('on', b.dataset.preset === cur);
+    });
   }
 
   function speedVy(){
@@ -1531,14 +1792,25 @@
     return 0.72;
   }
 
+  /* 낙하 단어가 내려갈 수 있는 바닥선 (하단 UI 높이를 실제로 재서 계산) */
+  let wordFloorY = 0;
+  function recalcWordFloor(){
+    const wrap = $('wordWrap');
+    const wrapH = (wrap && !wrap.hidden) ? wrap.offsetHeight : 200;
+    wordFloorY = Math.max(110, H - Math.max(190, wrapH) - 30);
+  }
+
   function refreshWordStatusBar(){
-    const wrongCnt = vocab.filter(v => (v.wrong || 0) > 0).length;
-    const poolLabel = (wordCfg.pool === 'wrong' && wrongCnt > 0) ? ' (오답 복습 중)' : '';
-    $('wordStatusInfo').textContent = '단어 ' + vocab.length + '개 · 오답 ' + wrongCnt + '개' + poolLabel;
+    const base = wordsOfPockets(selectedPocketIds());
+    const wrongCnt = base.filter(function(v){ return (v.wrong || 0) > 0; }).length;
+    const n = (wordCfg.pool === 'wrong') ? poolWords().length : base.length;
+    $('wordStatusInfo').textContent = poolLabel() + ' · ' + n + '개 · 오답 ' + wrongCnt + '개';
     $('ttsToggleBtn').classList.toggle('on', !!wordCfg.tts);
     $('ttsToggleBtn').textContent = wordCfg.tts ? '🔊 발음 켜짐' : '🔇 발음 꺼짐';
     $('wordPauseBtn').classList.toggle('on', !!wordState.paused);
     $('wordPauseBtn').textContent = wordState.paused ? '▶ 계속' : '⏸ 일시정지';
+    syncPresetUI();
+    syncCfgUI();
   }
 
   function applyGameModeUI(){
@@ -1550,20 +1822,42 @@
     if(isWord){
       game.items = [];
       refreshWordStatusBar();
+      recalcWordFloor();
       if(!wordState.active) spawnWord();
     }else{
       wordState.active = null;
+      $('wordEmptyNote').hidden = true;
     }
     updateHud();
   }
 
+  function hidePoolEmptyNote(){
+    const note = $('wordEmptyNote');
+    if(note) note.hidden = true;
+  }
+  function showPoolEmptyNote(){
+    const note = $('wordEmptyNote');
+    if(!note) return;
+    let msg = '이 범위에 단어가 없어요. 단어장에서 단어를 담아 주세요.';
+    if(wordCfg.pool === 'wrong') msg = '오답 복습할 단어가 아직 없어요. 틀리거나 놓친 단어가 생기면 여기에 모여요.';
+    else if(selectedPocketIds().length === 0) msg = '출제할 주머니를 하나 이상 골라 주세요.';
+    note.textContent = msg;
+    note.hidden = false;
+    const ch = $('wordChoices');
+    ch.innerHTML = '';
+    ch.hidden = true;
+    $('wordTypeForm').hidden = true;
+  }
+
   function spawnWord(){
-    const pool = activePool();
+    const pool = poolWords();
     if(pool.length === 0){
       wordState.active = null;
-      $('wordChoices').innerHTML = '';
+      wordState.locked = false;
+      showPoolEmptyNote();
       return;
     }
+    hidePoolEmptyNote();
     let idx = Math.floor(Math.random() * pool.length);
     if(pool.length > 1 && idx === wordState.lastIdx){
       idx = (idx + 1) % pool.length;
@@ -1599,6 +1893,7 @@
     if(!a){
       choicesEl.hidden = true;
       formEl.hidden = true;
+      recalcWordFloor();
       return;
     }
     if(wordCfg.quizType === 'type'){
@@ -1606,14 +1901,16 @@
       formEl.hidden = false;
       $('wordTypeInput').value = '';
       $('wordTypeInput').placeholder = '영어 단어 입력 (' + a.item.en[0] + '...)';
+      recalcWordFloor();
       return;
     }
     formEl.hidden = true;
     choicesEl.hidden = false;
     const isKoAns = (wordCfg.quizType === 'en2ko');
     const correctText = isKoAns ? a.item.ko : a.item.en;
-    const others = vocab.filter(v => (isKoAns ? v.ko : v.en) !== correctText)
-                        .map(v => isKoAns ? v.ko : v.en);
+    /* 보기(오답 후보)는 모든 주머니에서 끌어와 3개를 채운다 */
+    const others = allWords().filter(function(v){ return (isKoAns ? v.ko : v.en) !== correctText; })
+                             .map(function(v){ return isKoAns ? v.ko : v.en; });
     const uniq = Array.from(new Set(others));
     for(let i=uniq.length-1;i>0;i--){
       const j = Math.floor(Math.random()*(i+1));
@@ -1633,6 +1930,7 @@
       btn.addEventListener('click', function(){ handleChoicePick(opt, btn); });
       choicesEl.appendChild(btn);
     });
+    recalcWordFloor();
   }
 
   function markWordResult(isCorrect, btn){
@@ -1662,7 +1960,7 @@
       wordState.combo = 0;
       game.score -= 5;
       a.item.wrong = (a.item.wrong || 0) + 1;
-      saveWords();
+      savePockets();
       if(btn) btn.classList.add('bad');
       const btns = $('wordChoices').querySelectorAll('.choiceBtn');
       for(let i=0;i<btns.length;i++){
@@ -1696,12 +1994,15 @@
     const a = wordState.active;
     if(!a){
       wordState.nextTimer -= dt * (1/60);
-      if(wordState.nextTimer <= 0) spawnWord();
+      if(wordState.nextTimer <= 0){
+        wordState.nextTimer = 0.4;
+        spawnWord();
+      }
       return;
     }
     if(a.status === 'falling'){
       a.y += a.vy * dt;
-      const limitY = H - 215 - 24;
+      const limitY = wordFloorY || (H - 239);
       if(a.y >= limitY){
         a.y = limitY;
         markWordResult(false, null);
@@ -1765,15 +2066,62 @@
     ctx.closePath();
   }
 
-  /* --- 단어장 모달 제어 --- */
+  /* --- 주머니 칩 그리기 (단어 관리 / 교재 단어 / 붙여넣기 공용) --- */
+  function chipLabel(p){
+    const nm = String(p.name || '')
+      .replace(/주머니/g, ' ')
+      .replace(/[()]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^\d+\s*/, '')
+      .trim();
+    return nm || ('주머니 ' + pocketNo(p));
+  }
+  function renderChips(selector, activeId){
+    document.querySelectorAll(selector).forEach(function(box){
+      box.innerHTML = '';
+      pockets.forEach(function(p, i){
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pocketChip' + (p.id === activeId ? ' on' : '');
+        b.dataset.pid = p.id;
+        b.title = p.name + ' · ' + p.words.length + '개';
+        const idx = document.createElement('span');
+        idx.className = 'pcIdx';
+        idx.textContent = String(i + 1);
+        const nm = document.createElement('span');
+        nm.className = 'pcName';
+        nm.textContent = chipLabel(p);
+        const cnt = document.createElement('span');
+        cnt.className = 'pcCnt';
+        cnt.textContent = p.words.length + '개';
+        b.appendChild(idx);
+        b.appendChild(nm);
+        b.appendChild(cnt);
+        b.addEventListener('click', function(){
+          if(selector === '.editChips'){ editPocket = p.id; renderVocabList(); }
+          else { insertPocket = p.id; syncInsertUI(); }
+        });
+        box.appendChild(b);
+      });
+    });
+  }
+
+  /* --- 단어 관리 탭 --- */
   let modalFilter = 'all';
+  let editPocket = 'p1';
+  let insertPocket = 'p1';
+  let insertMode = 'merge';
+
   function renderVocabList(){
+    renderChips('.editChips', editPocket);
+    const p = pocketById(editPocket);
     const box = $('wordListBox');
-    const items = vocab.map((v, i) => ({ v, i }))
-      .filter(o => modalFilter === 'all' || (o.v.wrong || 0) > 0);
+    const items = p.words.map(function(v, i){ return { v:v, i:i }; })
+      .filter(function(o){ return modalFilter === 'all' || (o.v.wrong || 0) > 0; });
     if(items.length === 0){
       box.innerHTML = '<div style="padding:18px;text-align:center;font-size:12.5px;color:#8B98AC;font-weight:700">' +
-        (modalFilter === 'wrong' ? '틀린 단어가 아직 없어요!' : '등록된 단어가 없어요. 위에서 추가해 보세요.') + '</div>';
+        (modalFilter === 'wrong' ? '이 주머니에 틀린 단어가 아직 없어요!' : '이 주머니가 비어 있어요. 위에서 단어를 담아 보세요.') + '</div>';
       return;
     }
     box.innerHTML = '';
@@ -1802,14 +2150,53 @@
       del.className = 'delWordBtn';
       del.textContent = '✕';
       del.addEventListener('click', function(){
-        vocab.splice(o.i, 1);
-        saveWords();
+        p.words.splice(o.i, 1);
+        savePockets();
         renderVocabList();
         refreshWordStatusBar();
+        afterPoolChange();
       });
       row.appendChild(del);
       box.appendChild(row);
     });
+  }
+
+  function syncInsertUI(){
+    renderChips('.insertChips', insertPocket);
+    document.querySelectorAll('[data-imode]').forEach(function(b){
+      b.classList.toggle('on', b.dataset.imode === insertMode);
+    });
+    const hint = insertMode === 'replace'
+      ? ('⚠️ ' + pocketTitle(pocketById(insertPocket)) + '를 비우고 새로 담아요')
+      : (pocketTitle(pocketById(insertPocket)) + '에 이어서 담아요 (중복 제외)');
+    document.querySelectorAll('#wpanePack .insertHint, #wpaneBulk .insertHint').forEach(function(el){ el.textContent = hint; });
+  }
+
+  /* 담기: replace = 기존을 비우고 담기(같은 단어의 오답 기록은 살린다) */
+  function insertWords(targetId, list, mode){
+    const p = pocketById(targetId);
+    const oldWrong = {};
+    p.words.forEach(function(w){ oldWrong[String(w.en).toLowerCase()] = w.wrong || 0; });
+    if(mode === 'replace') p.words = [];
+    const have = {};
+    p.words.forEach(function(w){ have[String(w.en).toLowerCase()] = true; });
+    let added = 0, skipped = 0;
+    list.forEach(function(w){
+      const en = String((w && w.en) || '').trim();
+      const ko = String((w && w.ko) || '').trim();
+      if(!en || !ko) return;
+      const k = en.toLowerCase();
+      if(have[k]){ skipped++; return; }
+      have[k] = true;
+      p.words.unshift({ en:en, ko:ko, wrong: (oldWrong[k] || 0) });
+      added++;
+    });
+    savePockets();
+    renderVocabList();
+    syncInsertUI();
+    refreshWordStatusBar();
+    afterPoolChange();
+    return { added: added, skipped: skipped };
   }
 
   function renderWordPacks(){
@@ -1824,26 +2211,20 @@
       title.textContent = pack.title;
       const sub = document.createElement('div');
       sub.style.cssText = 'font-size:12px;color:#65748A;font-weight:700;margin-bottom:8px';
-      sub.textContent = pack.words.length + '개 단어 · ' + pack.words.slice(0,3).map(w => w.en).join(', ') + ' …';
+      sub.textContent = pack.words.length + '개 단어 · ' + pack.words.slice(0,3).map(function(w){ return w.en; }).join(', ') + ' …';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btnSolid';
       btn.style.cssText = 'width:100%;height:38px;border-radius:11px;font-size:13.5px;font-weight:800';
-      btn.textContent = '이 단어장에 넣기';
+      btn.textContent = '선택한 주머니에 담기';
       btn.addEventListener('click', function(){
-        const have = {};
-        vocab.forEach(v => { have[String(v.en).toLowerCase()] = true; });
-        let added = 0;
-        pack.words.forEach(function(w){
-          if(have[w.en.toLowerCase()]) return;
-          vocab.unshift({ en: w.en, ko: w.ko, wrong: 0 });
-          have[w.en.toLowerCase()] = true;
-          added++;
-        });
-        saveWords();
-        renderVocabList();
-        refreshWordStatusBar();
-        toast(added > 0 ? (added + '개 단어를 넣었어요') : '이미 다 들어 있어요');
+        const r = insertWords(insertPocket, pack.words, insertMode);
+        const nm = pocketTitle(pocketById(insertPocket));
+        if(insertMode === 'replace'){
+          toast(nm + '를 비우고 ' + r.added + '개를 담았어요');
+        }else{
+          toast(r.added > 0 ? (nm + '에 ' + r.added + '개를 담았어요') : '이미 다 들어 있어요');
+        }
       });
       card.appendChild(title);
       card.appendChild(sub);
@@ -1853,10 +2234,130 @@
   }
 
   function syncCfgUI(){
-    document.querySelectorAll('#quizTypeBtns .segBtn').forEach(b => b.classList.toggle('on', b.dataset.qt === wordCfg.quizType));
-    document.querySelectorAll('#speedBtns .segBtn').forEach(b => b.classList.toggle('on', b.dataset.sp === wordCfg.speed));
-    document.querySelectorAll('#poolBtns .segBtn').forEach(b => b.classList.toggle('on', b.dataset.pool === wordCfg.pool));
-    document.querySelectorAll('#ttsBtns .segBtn').forEach(b => b.classList.toggle('on', b.dataset.tts === (wordCfg.tts ? '1' : '0')));
+    document.querySelectorAll('#quizTypeBtns .segBtn').forEach(function(b){ b.classList.toggle('on', b.dataset.qt === wordCfg.quizType); });
+    document.querySelectorAll('#speedBtns .segBtn').forEach(function(b){ b.classList.toggle('on', b.dataset.sp === wordCfg.speed); });
+    document.querySelectorAll('#poolBtns .segBtn').forEach(function(b){ b.classList.toggle('on', b.dataset.pool === wordCfg.pool); });
+    document.querySelectorAll('#ttsBtns .segBtn').forEach(function(b){ b.classList.toggle('on', b.dataset.tts === (wordCfg.tts ? '1' : '0')); });
+    document.querySelectorAll('#cfgPocketBtns .segBtn').forEach(function(b){ b.classList.toggle('on', wordCfg.pockets.indexOf(b.dataset.pk) >= 0); });
+    document.querySelectorAll('#cardTargetBtns .segBtn').forEach(function(b){ b.classList.toggle('on', b.dataset.ct === cardTarget); });
+    syncPresetUI();
+  }
+
+  /* 설정이 바뀌면 진행 중인 단어를 새 범위로 다시 뽑는다 */
+  function afterPoolChange(){
+    wordState.active = null;
+    wordState.locked = false;
+    wordState.lastIdx = -1;
+    if(gameMode !== 'word') return;
+    if(wordState.paused){
+      $('wordChoices').innerHTML = '';
+      $('wordChoices').hidden = true;
+      $('wordTypeForm').hidden = true;
+      hidePoolEmptyNote();
+      return;
+    }
+    spawnWord();
+  }
+
+  function applyPreset(preset){
+    if(preset === 'recent'){ wordCfg.pockets = ['p1']; wordCfg.pool = 'all'; }
+    else if(preset === 'mix12'){ wordCfg.pockets = ['p1','p2']; wordCfg.pool = 'all'; }
+    else if(preset === 'all'){ wordCfg.pockets = ALL_POCKETS.slice(); wordCfg.pool = 'all'; }
+    else if(preset === 'wrong'){ wordCfg.pockets = ALL_POCKETS.slice(); wordCfg.pool = 'wrong'; }
+    saveWordCfg();
+    refreshWordStatusBar();
+    afterPoolChange();
+    if(preset === 'wrong' && poolWords().length === 0){
+      toast('오답 단어가 아직 없어요. 틀린 단어가 생기면 모아 둘게요');
+    }
+  }
+
+  /* --- 카드 복습 (시간 제한 없음) --- */
+  let cardTarget = 'all';
+  const cardReview = { queue: [], pos: 0, done: 0, again: 0, total: 0, revealed: false };
+
+  function cardSource(){
+    if(cardTarget === 'wrong'){
+      return wordsOfPockets(ALL_POCKETS).filter(function(w){ return (w.wrong || 0) > 0; });
+    }
+    return wordsOfPockets(cardTarget === 'all' ? ALL_POCKETS : [cardTarget]);
+  }
+  function startCardReview(announce){
+    const list = cardSource().slice();
+    for(let i=list.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      const t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    cardReview.queue = list;
+    cardReview.pos = 0;
+    cardReview.done = 0;
+    cardReview.again = 0;
+    cardReview.total = list.length;
+    cardReview.revealed = false;
+    renderCard();
+    if(announce && list.length === 0){
+      toast(cardTarget === 'wrong' ? '오답 단어가 아직 없어요' : '이 범위에 단어가 없어요');
+    }
+  }
+  function renderCard(){
+    const cur = cardReview.queue[cardReview.pos] || null;
+    const stage = $('cardStage');
+    const done = $('cardDoneBox');
+    const acts = $('cardActions');
+    const prog = $('cardProgress');
+    if(!cur){
+      stage.hidden = true;
+      acts.hidden = true;
+      done.hidden = false;
+      $('cardDoneTitle').textContent = cardReview.total === 0 ? '복습할 단어가 없어요' : '복습 끝!';
+      $('cardDoneSub').textContent = cardReview.total === 0
+        ? '다른 주머니를 고르거나 단어를 먼저 담아 주세요.'
+        : ('카드 ' + cardReview.total + '장 중 ' + cardReview.done + '장을 외웠어요. 다시 본 카드 ' + cardReview.again + '장.');
+      prog.textContent = cardReview.total === 0 ? '' : (cardReview.done + ' / ' + cardReview.total + ' 외움');
+      return;
+    }
+    stage.hidden = false;
+    done.hidden = true;
+    acts.hidden = !cardReview.revealed;
+    const flip = $('cardFlip');
+    flip.classList.remove('revealed');
+    cardReview.revealed = false;
+    $('cardEn').textContent = cur.en;
+    $('cardKo').textContent = cur.ko;
+    const p = pocketOfWord(cur);
+    $('cardTag').textContent = (p ? pocketTitle(p) : '단어') + (cur.wrong ? ' · 오답 ' + cur.wrong : '');
+    const left = Math.max(0, cardReview.queue.length - cardReview.pos - 1);
+    const shown = Math.min(cardReview.pos + 1, cardReview.total);
+    prog.textContent = shown + ' / ' + cardReview.total + ' · 남은 카드 ' + left + '장';
+  }
+  function revealCard(){
+    const cur = cardReview.queue[cardReview.pos];
+    if(!cur) return;
+    cardReview.revealed = true;
+    $('cardFlip').classList.add('revealed');
+    $('cardActions').hidden = false;
+  }
+  function answerCard(known){
+    const cur = cardReview.queue[cardReview.pos];
+    if(!cur || !cardReview.revealed) return;
+    if(known){
+      if(cur.wrong){ cur.wrong = 0; savePockets(); }
+      cardReview.done++;
+    }else{
+      cur.wrong = (cur.wrong || 0) + 1;
+      cardReview.again++;
+      cardReview.queue.push(cur);
+      savePockets();
+    }
+    cardReview.pos++;
+    cardReview.revealed = false;
+    renderCard();
+    renderVocabList();
+    refreshWordStatusBar();
+    if(cardReview.pos >= cardReview.queue.length){
+      /* 다 돌았으면 게임 쪽 단어를 새로 뽑아 둔다 */
+      afterPoolChange();
+    }
   }
 
   $('modeToggleBtn').addEventListener('click', function(){
@@ -1869,7 +2370,6 @@
     wordCfg.tts = !wordCfg.tts;
     saveWordCfg();
     refreshWordStatusBar();
-    syncCfgUI();
   });
 
   $('wordPauseBtn').addEventListener('click', function(){
@@ -1877,30 +2377,47 @@
     refreshWordStatusBar();
   });
 
+  /* 게임 화면의 원터치 출제 프리셋 */
+  document.querySelectorAll('#poolPresets [data-preset]').forEach(function(b){
+    b.addEventListener('click', function(){ applyPreset(b.dataset.preset); });
+  });
+  document.querySelectorAll('#cfgPresetBtns [data-preset]').forEach(function(b){
+    b.addEventListener('click', function(){ applyPreset(b.dataset.preset); });
+  });
+
   $('vocabBtn').addEventListener('click', function(){
     wordState.paused = true;
     refreshWordStatusBar();
     renderVocabList();
     renderWordPacks();
+    syncInsertUI();
     syncCfgUI();
+    if(!cardReview.queue.length) startCardReview(false); else renderCard();
     $('wordModal').classList.remove('hidden');
   });
 
   $('closeWordModalBtn').addEventListener('click', function(){
     $('wordModal').classList.add('hidden');
+    $('renameRow').hidden = true;
     wordState.paused = false;
     refreshWordStatusBar();
-    if(gameMode === 'word') spawnWord();
+    recalcWordFloor();
+    if(gameMode === 'word'){ wordState.active = null; spawnWord(); }
   });
 
   document.querySelectorAll('.wordTab').forEach(function(tab){
     tab.addEventListener('click', function(){
       const t = tab.dataset.wtab;
-      document.querySelectorAll('.wordTab').forEach(x => x.classList.toggle('on', x === tab));
+      document.querySelectorAll('.wordTab').forEach(function(x){ x.classList.toggle('on', x === tab); });
       $('wpaneList').hidden = (t !== 'list');
       $('wpanePack').hidden = (t !== 'pack');
       $('wpaneBulk').hidden = (t !== 'bulk');
+      $('wpaneCard').hidden = (t !== 'card');
       $('wpaneCfg').hidden = (t !== 'cfg');
+      if(t === 'card'){ startCardReview(true); }
+      if(t === 'list'){ renderVocabList(); }
+      if(t === 'pack' || t === 'bulk'){ syncInsertUI(); }
+      if(t === 'cfg'){ syncCfgUI(); }
     });
   });
 
@@ -1908,35 +2425,38 @@
     const en = $('newEnInput').value.trim();
     const ko = $('newKoInput').value.trim();
     if(!en || !ko){ toast('영어 단어와 뜻을 모두 입력해 주세요'); return; }
-    vocab.unshift({ en: en, ko: ko, wrong: 0 });
-    saveWords();
+    insertWords(editPocket, [{ en:en, ko:ko }], 'merge');
     $('newEnInput').value = '';
     $('newKoInput').value = '';
-    renderVocabList();
-    refreshWordStatusBar();
-    toast('단어를 추가했어요');
+    toast(pocketTitle(pocketById(editPocket)) + '에 단어를 추가했어요');
   });
 
   $('bulkAddBtn').addEventListener('click', function(){
     const raw = $('bulkWordsInput').value.trim();
     if(!raw){ toast('입력할 단어를 붙여넣어 주세요'); return; }
     const lines = raw.split(/\r?\n/);
-    let added = 0;
-    for(let i=lines.length-1;i>=0;i--){
+    const list = [];
+    for(let i=0;i<lines.length;i++){
       const line = lines[i].trim();
       if(!line) continue;
       const m = line.match(/^(.+?)\s*(?:\t|[-:：,=])\s*(.+)$/);
       if(m && m[1].trim() && m[2].trim()){
-        vocab.unshift({ en: m[1].trim(), ko: m[2].trim(), wrong: 0 });
-        added++;
+        list.push({ en: m[1].trim(), ko: m[2].trim() });
       }
     }
-    if(added === 0){ toast('형식을 확인해 주세요 (예: apple - 사과)'); return; }
-    saveWords();
+    if(list.length === 0){ toast('형식을 확인해 주세요 (예: apple - 사과)'); return; }
+    const r = insertWords(insertPocket, list, insertMode);
     $('bulkWordsInput').value = '';
-    renderVocabList();
-    refreshWordStatusBar();
-    toast(added + '개 단어를 추가했어요');
+    const nm = pocketTitle(pocketById(insertPocket));
+    if(insertMode === 'replace') toast(nm + '를 비우고 ' + r.added + '개를 담았어요');
+    else toast(r.added + '개 단어를 ' + nm + '에 담았어요' + (r.skipped ? ' (중복 ' + r.skipped + ')' : ''));
+  });
+
+  document.querySelectorAll('[data-imode]').forEach(function(b){
+    b.addEventListener('click', function(){
+      insertMode = (b.dataset.imode === 'replace') ? 'replace' : 'merge';
+      syncInsertUI();
+    });
   });
 
   $('filterAllBtn').addEventListener('click', function(){
@@ -1952,43 +2472,140 @@
     renderVocabList();
   });
   $('clearWrongBtn').addEventListener('click', function(){
-    vocab.forEach(v => { v.wrong = 0; });
-    saveWords();
+    pocketById(editPocket).words.forEach(function(v){ v.wrong = 0; });
+    savePockets();
     renderVocabList();
     refreshWordStatusBar();
-    toast('오답 기록을 지웠어요');
+    toast('이 주머니의 오답 기록을 지웠어요');
   });
   $('resetDefaultWordsBtn').addEventListener('click', function(){
-    const existing = new Set(vocab.map(v => v.en.toLowerCase()));
+    const p = pocketById(editPocket);
+    const have = {};
+    p.words.forEach(function(v){ have[String(v.en).toLowerCase()] = true; });
     let cnt = 0;
-    DEFAULT_WORDS.forEach(d => {
-      if(!existing.has(d.en.toLowerCase())){ vocab.push(Object.assign({}, d)); cnt++; }
+    DEFAULT_WORDS.forEach(function(d){
+      if(!have[d.en.toLowerCase()]){
+        p.words.push(normWord(d));
+        have[d.en.toLowerCase()] = true;
+        cnt++;
+      }
     });
-    saveWords();
+    savePockets();
     renderVocabList();
     refreshWordStatusBar();
+    afterPoolChange();
     toast(cnt > 0 ? cnt + '개 기본 단어를 채웠어요' : '이미 기본 단어가 모두 있어요');
   });
-  $('clearAllWordsBtn').addEventListener('click', function(){
-    vocab = [];
-    saveWords();
+
+  /* 비우기는 두 번 눌러야 실행 (실수 방지) */
+  let clearArmTimer = 0;
+  function disarmClearPocket(){
+    $('clearPocketBtn').classList.remove('armed');
+    $('clearPocketBtn').textContent = '이 주머니 비우기';
+    clearTimeout(clearArmTimer);
+  }
+  $('clearPocketBtn').addEventListener('click', function(){
+    const btn = $('clearPocketBtn');
+    if(!btn.classList.contains('armed')){
+      btn.classList.add('armed');
+      btn.textContent = '정말 비울까요?';
+      clearTimeout(clearArmTimer);
+      clearArmTimer = setTimeout(disarmClearPocket, 3600);
+      return;
+    }
+    disarmClearPocket();
+    const p = pocketById(editPocket);
+    const n = p.words.length;
+    p.words = [];
+    savePockets();
     renderVocabList();
     refreshWordStatusBar();
-    toast('단어장을 비웠어요');
+    afterPoolChange();
+    toast(p.name + '를 비웠어요 (' + n + '개)');
   });
 
-  document.querySelectorAll('#quizTypeBtns .segBtn').forEach(b => b.addEventListener('click', function(){
-    wordCfg.quizType = b.dataset.qt; saveWordCfg(); syncCfgUI();
-  }));
-  document.querySelectorAll('#speedBtns .segBtn').forEach(b => b.addEventListener('click', function(){
-    wordCfg.speed = b.dataset.sp; saveWordCfg(); syncCfgUI();
-  }));
-  document.querySelectorAll('#poolBtns .segBtn').forEach(b => b.addEventListener('click', function(){
-    wordCfg.pool = b.dataset.pool; saveWordCfg(); syncCfgUI(); refreshWordStatusBar();
-  }));
-  document.querySelectorAll('#ttsBtns .segBtn').forEach(b => b.addEventListener('click', function(){
-    wordCfg.tts = (b.dataset.tts === '1'); saveWordCfg(); syncCfgUI(); refreshWordStatusBar();
-  }));
+  /* 이름 바꾸기 */
+  $('renameToggleBtn').addEventListener('click', function(){
+    const row = $('renameRow');
+    row.hidden = !row.hidden;
+    if(!row.hidden){
+      $('renameInput').value = pocketById(editPocket).name;
+      $('renameInput').focus();
+    }
+  });
+  $('renameCancelBtn').addEventListener('click', function(){
+    $('renameRow').hidden = true;
+  });
+  $('renameSaveBtn').addEventListener('click', function(){
+    const v = $('renameInput').value.trim().slice(0, 20);
+    if(!v){ toast('이름을 입력해 주세요'); return; }
+    const p = pocketById(editPocket);
+    p.name = v;
+    savePockets();
+    $('renameRow').hidden = true;
+    renderVocabList();
+    syncInsertUI();
+    refreshWordStatusBar();
+    toast('주머니 이름을 바꿨어요');
+  });
+
+  /* 카드 복습 이벤트 */
+  document.querySelectorAll('#cardTargetBtns .segBtn').forEach(function(b){
+    b.addEventListener('click', function(){
+      cardTarget = b.dataset.ct;
+      syncCfgUI();
+      startCardReview(true);
+    });
+  });
+  $('cardFlip').addEventListener('click', revealCard);
+  $('cardFlip').addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); revealCard(); }
+  });
+  $('cardSpeakBtn').addEventListener('click', function(e){
+    e.stopPropagation();
+    const cur = cardReview.queue[cardReview.pos];
+    if(cur) speakWord(cur.en, true);
+  });
+  $('cardKnownBtn').addEventListener('click', function(){ answerCard(true); });
+  $('cardAgainBtn').addEventListener('click', function(){ answerCard(false); });
+  $('cardRestartBtn').addEventListener('click', function(){ startCardReview(true); });
+
+  /* 설정 탭: 주머니 다중 선택 / 오답만 */
+  document.querySelectorAll('#cfgPocketBtns .segBtn').forEach(function(b){
+    b.addEventListener('click', function(){
+      const id = b.dataset.pk;
+      const ids = selectedPocketIds();
+      const at = ids.indexOf(id);
+      if(at >= 0){
+        if(ids.length === 1){ toast('주머니는 하나 이상 골라야 해요'); return; }
+        ids.splice(at, 1);
+      }else{
+        ids.push(id);
+      }
+      wordCfg.pockets = ALL_POCKETS.filter(function(x){ return ids.indexOf(x) >= 0; });
+      saveWordCfg();
+      refreshWordStatusBar();
+      afterPoolChange();
+    });
+  });
+  document.querySelectorAll('#quizTypeBtns .segBtn').forEach(function(b){
+    b.addEventListener('click', function(){ wordCfg.quizType = b.dataset.qt; saveWordCfg(); syncCfgUI(); });
+  });
+  document.querySelectorAll('#speedBtns .segBtn').forEach(function(b){
+    b.addEventListener('click', function(){ wordCfg.speed = b.dataset.sp; saveWordCfg(); syncCfgUI(); });
+  });
+  document.querySelectorAll('#poolBtns .segBtn').forEach(function(b){
+    b.addEventListener('click', function(){
+      wordCfg.pool = (b.dataset.pool === 'wrong') ? 'wrong' : 'all';
+      saveWordCfg();
+      refreshWordStatusBar();
+      afterPoolChange();
+      if(wordCfg.pool === 'wrong' && poolWords().length === 0) toast('오답 단어가 아직 없어요');
+    });
+  });
+  document.querySelectorAll('#ttsBtns .segBtn').forEach(function(b){
+    b.addEventListener('click', function(){ wordCfg.tts = (b.dataset.tts === '1'); saveWordCfg(); syncCfgUI(); refreshWordStatusBar(); });
+  });
 
   applyGameModeUI();
 
@@ -2874,6 +3491,18 @@
     get pinBusy(){ return pinBusy; },
     get fbReady(){ return fbReady; },
     get chatAttached(){ return chatAttached; },
+    get mode(){ return gameMode; },
+    get wordCfg(){ return JSON.parse(JSON.stringify(wordCfg)); },
+    get pocketSummary(){ return pockets.map(function(p){ return { id:p.id, name:p.name, count:p.words.length, wrong:p.words.filter(function(w){ return (w.wrong||0) > 0; }).length }; }); },
+    get poolCount(){ return poolWords().length; },
+    get activeWord(){ return wordState.active ? { en:wordState.active.item.en, prompt:wordState.active.prompt, status:wordState.active.status, y:wordState.active.y } : null; },
+    get wordFloor(){ return wordFloorY; },
+    get emptyNote(){ const n = $('wordEmptyNote'); return n && !n.hidden ? n.textContent : ''; },
+    get preset(){ return currentPreset(); },
+    get insertState(){ return { pocket: insertPocket, mode: insertMode }; },
+    get editPocket(){ return editPocket; },
+    get listCount(){ return $('wordListBox') ? $('wordListBox').querySelectorAll('.wordItem').length : 0; },
+    get cardState(){ return { target: cardTarget, pos: cardReview.pos, total: cardReview.total, done: cardReview.done, again: cardReview.again, revealed: cardReview.revealed, en: ($('cardEn')||{}).textContent, ko: ($('cardKo')||{}).textContent }; },
     get items(){ return game.items.map(i=>({x:i.x,y:i.y,type:i.type})); }
   };
 
