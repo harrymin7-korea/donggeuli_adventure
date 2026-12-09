@@ -3060,18 +3060,23 @@
     if(document.visibilityState === 'visible') markAsRead();
   });
 
-  /* --- 실시간 수신: 라운지에 들어와 있는 동안만 서버를 듣는다 --- */
+  /* --- 실시간 수신: 라운지에 들어와 있는 동안만 서버를 듣는다 ---
+     해제할 때는 이 화면이 건 리스너만 정확히 걷어낸다
+     (같은 경로를 듣는 다른 리스너는 그대로 둔다). */
+  let chatMsgHandler = null, chatReceiptHandler = null;
+
   function attachMessages(){
     if(!messagesRef || chatAttached) return;
     chatAttached = true;
     lastMarkedTs = 0;
     if(readReceiptsRef){
-      readReceiptsRef.on('value', function(snap){
+      chatReceiptHandler = function(snap){
         readReceipts = snap.val() || {};
         updateReadBadges();
-      }, function(){});
+      };
+      readReceiptsRef.on('value', chatReceiptHandler, function(){});
     }
-    messagesRef.on('value', function(snap){
+    chatMsgHandler = function(snap){
       const out = [];
       snap.forEach(function(child){
         const v = child.val() || {};
@@ -3097,7 +3102,8 @@
       renderAll();
       markAsRead();
       scrollToBottom(true);
-    }, function(){
+    };
+    messagesRef.on('value', chatMsgHandler, function(){
       toast('대화를 불러오지 못했습니다');
     });
   }
@@ -3119,8 +3125,11 @@
   function detachMessages(){
     if(!messagesRef || !chatAttached) return;
     chatAttached = false;
-    messagesRef.off('value');
-    if(readReceiptsRef) readReceiptsRef.off('value');
+    if(chatMsgHandler){ messagesRef.off('value', chatMsgHandler); chatMsgHandler = null; }
+    if(readReceiptsRef && chatReceiptHandler){
+      readReceiptsRef.off('value', chatReceiptHandler);
+      chatReceiptHandler = null;
+    }
   }
 
   /* --- 역할별 '내 화면만 비우기' 시각 (이 기기의 localStorage 에만 둔다) --- */
@@ -3792,6 +3801,8 @@
     readNow: function(){ if(!readReceiptsRef) return false; readReceiptsRef.child(myDeviceId).set(Date.now()); return true; },
     probeSend: function(text){ if(!messagesRef) return false; messagesRef.push({ senderRole:'user', senderDeviceId:'dev_skyprobe', text:String(text||'.'), ts:Date.now() }); return true; },
     probeClear: function(){ if(!messagesRef) return false; messagesRef.remove(); return true; },
+    testCycle: function(){ openChat(); return true; },
+    testBack: function(){ backToGame(); return true; },
     get mode(){ return gameMode; },
     get wordCfg(){ return JSON.parse(JSON.stringify(wordCfg)); },
     get pocketSummary(){ return pockets.map(function(p){ return { id:p.id, name:p.name, count:p.words.length, wrong:p.words.filter(function(w){ return (w.wrong||0) > 0; }).length }; }); },
