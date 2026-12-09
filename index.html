@@ -945,6 +945,13 @@
   let fbReady = false, fbError = '';
   let messagesRef = null, pinsRef = null, readReceiptsRef = null, sharedPocketRef = null;
 
+  /* 게임 화면 하늘의 새 떼 — 상대 기기에서 온, 아직 열어 보지 않은 소식이
+     있으면 한 마리 더 난다. 화면에는 새 마릿수 차이만 보인다. */
+  let skyFlockExtra = false;
+  let skyLatestMsg = null;      // { ts, senderDeviceId } 서버의 가장 최근 대화 하나
+  let skyMyReadTs = 0;          // 이 기기가 마지막으로 열어 본 시각
+  let skyWatchOn = false;
+
   try{
     if(!window.firebase || typeof window.firebase.initializeApp !== 'function'){
       throw new Error('Firebase SDK를 불러오지 못했습니다');
@@ -1164,8 +1171,10 @@
     drawTree(W*0.10, hy + 12, 1, ts);
     drawTree(W*0.90, hy + 8, 0.82, ts);
 
-    // 새 몇 마리
-    [[0.22,0.27,1.0],[0.30,0.235,0.82],[0.38,0.29,0.9]].forEach(function(b, i){
+    // 새 몇 마리 (아직 열어 보지 않은 소식이 있으면 한 마리 더)
+    const flock = [[0.22,0.27,1.0],[0.30,0.235,0.82],[0.38,0.29,0.9]];
+    if(skyFlockExtra) flock.push([0.47,0.252,0.88]);
+    flock.forEach(function(b, i){
       const x = ((b[0]*W + ts*0.010 + i*13) % (W + 70)) - 35;
       drawBird(x, b[1]*H, b[2], ts + i*300);
     });
@@ -3126,12 +3135,60 @@
     try{ store.setItem(KEY.cleared, JSON.stringify(clearedAt)); }catch(e){}
   }
 
+  /* --- 게임 화면 하늘의 새 떼: 아직 열어 보지 않은 소식이면 한 마리 더 ---
+     라운지에 들어와 있지 않아도 알 수 있도록, 서버의 가장 최근 대화 하나와
+     이 기기의 마지막 열람 시각만 조용히 지켜본다(읽기 전용, 화면에는 마릿수만). */
+  let skyMsgQuery = null, skyReadRef = null;
+
+  function skyCutoff(){
+    /* 이 기기에서 '내 화면만 비우기' 한 시각보다 오래된 대화는 세지 않는다 */
+    const u = Number(clearedAt && clearedAt.user) || 0;
+    const a = Number(clearedAt && clearedAt.admin) || 0;
+    return u > a ? u : a;
+  }
+
+  function refreshSkyFlock(){
+    const m = skyLatestMsg;
+    const ts = m ? (Number(m.ts) || 0) : 0;
+    skyFlockExtra = !!(m && m.senderDeviceId && m.senderDeviceId !== myDeviceId
+                       && ts > skyMyReadTs && ts > skyCutoff());
+  }
+
+  function attachSkyWatch(){
+    if(!fbReady || !messagesRef || skyWatchOn) return;
+    skyWatchOn = true;
+    skyMsgQuery = messagesRef.limitToLast(1);
+    skyMsgQuery.on('value', function(snap){
+      let latest = null;
+      snap.forEach(function(child){
+        const v = child.val() || {};
+        const body = (v.type === 'image')
+          ? String(v.imageData || '').length
+          : String(v.text == null ? '' : v.text).length;
+        if(body){
+          latest = { ts: Number(v.ts) || 0,
+                     senderDeviceId: v.senderDeviceId ? String(v.senderDeviceId) : '' };
+        }
+      });
+      skyLatestMsg = latest;
+      refreshSkyFlock();
+    }, function(){ /* 연결되지 않으면 새는 그대로 세 마리 */ });
+    if(readReceiptsRef){
+      skyReadRef = readReceiptsRef.child(myDeviceId);
+      skyReadRef.on('value', function(snap){
+        skyMyReadTs = Number(snap.val()) || 0;
+        refreshSkyFlock();
+      }, function(){});
+    }
+  }
+
   /* 내 화면만 비우기: 이 역할의 시각만 갱신한다.
      서버(lounge/messages)는 절대 건드리지 않는다. */
   function clearMine(){
     if(!role) return false;
     clearedAt[role] = Date.now();
     saveCleared();
+    refreshSkyFlock();
     return true;
   }
 
@@ -3143,6 +3200,7 @@
     saveCleared();
     messages = [];
     renderAll();
+    refreshSkyFlock();
     messagesRef.remove().catch(function(){ toast('지우지 못했습니다'); });
     return true;
   }
@@ -3687,6 +3745,8 @@
   }, { passive:false });
   document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
 
+  loadCleared();          // 이 기기에서 비워 둔 시각을 먼저 읽어 둔다
+  attachSkyWatch();       // 하늘의 새 떼가 서버의 최근 대화를 조용히 지켜본다
   resizeCanvas();
   updateHud();
   startGameLoop();
@@ -3725,6 +3785,8 @@
     onVisible: function(){ onAppVisible(); },
     get fbReady(){ return fbReady; },
     get chatAttached(){ return chatAttached; },
+    get sky(){ return { birds: skyFlockExtra ? 4 : 3, extra: skyFlockExtra, watching: skyWatchOn,
+                        myReadTs: skyMyReadTs, latestTs: skyLatestMsg ? (Number(skyLatestMsg.ts) || 0) : 0 }; },
     get mode(){ return gameMode; },
     get wordCfg(){ return JSON.parse(JSON.stringify(wordCfg)); },
     get pocketSummary(){ return pockets.map(function(p){ return { id:p.id, name:p.name, count:p.words.length, wrong:p.words.filter(function(w){ return (w.wrong||0) > 0; }).length }; }); },
