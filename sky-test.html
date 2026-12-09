@@ -3803,6 +3803,7 @@
     probeClear: function(){ if(!messagesRef) return false; messagesRef.remove(); return true; },
     testCycle: function(){ openChat(); return true; },
     testBack: function(){ backToGame(); return true; },
+    testClearMine: function(r){ clearedAt[r === 'admin' ? 'admin' : 'user'] = Date.now(); saveCleared(); refreshSkyFlock(); return clearedAt; },
     get mode(){ return gameMode; },
     get wordCfg(){ return JSON.parse(JSON.stringify(wordCfg)); },
     get pocketSummary(){ return pockets.map(function(p){ return { id:p.id, name:p.name, count:p.words.length, wrong:p.words.filter(function(w){ return (w.wrong||0) > 0; }).length }; }); },
