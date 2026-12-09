@@ -704,7 +704,7 @@
       </div>
 
       <div class="wordPane" id="wpanePack" hidden>
-        <p class="sheetSub" style="margin:0 0 8px">목요영어모임 교재의 ‘꼭 알아둘 단어’예요. 담을 주머니와 방식을 골라 주세요.</p>
+        <p class="sheetSub" style="margin:0 0 8px">목요영어모임 교재의 ‘꼭 알아둘 단어’예요. 담을 주머니와 방식을 골라 주세요.<br>주머니 1·2는 각각 20개까지, 주머니 3은 계속 쌓여요.</p>
         <div class="pocketRow insertChips"></div>
         <div class="miniRow" style="margin-bottom:6px">
           <div class="segBtns">
@@ -897,7 +897,8 @@
     pockets:  'dg_pockets_v1',
     sharedSeen: 'dg_shared_seen_v1',
     wordCfg:  'dg_word_cfg_v1',
-    gameMode: 'dg_game_mode_v1'
+    gameMode: 'dg_game_mode_v1',
+    syncedPack: 'dg_synced_pack_id_v1'   /* 어느 교재까지 주머니에 반영했는지 */
   };
 
   /* 기기 고유 ID (역할이 바뀌어도 이 기기에서 보낸 글은 항상 내 말풍선으로 구분) */
@@ -1632,6 +1633,32 @@
   /* --- 목요영어모임 교재의 '꼭 알아둘 단어' 팩 (교재 단어 탭) --- */
   const WORD_PACKS = [
     {
+      id: 'weekly_2026_12_10_clothing_choices',
+      title: '2026-12-10 · 우리가 옷을 고르는 이유 (초급+중급)',
+      words: [
+        { en:'jacket', ko:'겉에 입는 재킷' },
+        { en:'sleeve', ko:'옷의 소매' },
+        { en:'outfit', ko:'한 벌의 옷차림' },
+        { en:'comfortable', ko:'입기 편안한' },
+        { en:'size', ko:'옷의 크기' },
+        { en:'fit', ko:'몸에 맞다' },
+        { en:'button', ko:'옷의 단추' },
+        { en:'pocket', ko:'옷의 주머니' },
+        { en:'wash', ko:'옷을 세탁하다' },
+        { en:'fold', ko:'옷을 접어서 개다' },
+        { en:'durable', ko:'오래 견디는, 내구성 있는' },
+        { en:'affordable', ko:'가격이 부담스럽지 않은' },
+        { en:'dress code', ko:'복장 규정' },
+        { en:'secondhand', ko:'중고의, 쓰던 것을 다시 파는' },
+        { en:'alteration', ko:'옷의 수선, 치수 변경' },
+        { en:'sustainable', ko:'지속 가능한' },
+        { en:'versatile', ko:'여러 용도로 활용할 수 있는' },
+        { en:'repurpose', ko:'다른 용도로 다시 쓰다' },
+        { en:'self-expression', ko:'자기표현' },
+        { en:'cost per wear', ko:'한 번 입을 때 드는 비용' }
+      ]
+    },
+    {
       id: 'w49-basic',
       title: '2026-W49 · 일상 속 소리 (초급)',
       words: [
@@ -1746,6 +1773,97 @@
     }
     return null;
   }
+
+  /* =========================================================
+     새 교재 자동 주머니 회전 (기기당 교재 1개에 1회만)
+       1번(최근)   ← 이번 교재 20개 (초급 10 + 중급 10)
+       2번(지난번) ← 기존 1번 (최대 20개)
+       3번(내 단어) ← 기존 2번을 누적 (중복 제외, 상한 없음)
+     ========================================================= */
+  const LATEST_PACK_ID = 'weekly_2026_12_10_clothing_choices';
+  const PREV_PACK_IDS = ['w49-basic', 'w49-inter'];   /* 2026-12-03 「일상 속 소리」 */
+  const POCKET_CAP = 20;                              /* 1·2번 상한 (3번은 무제한) */
+
+  function wordsOfPackIds(ids){
+    const out = [];
+    WORD_PACKS.forEach(function(pack){
+      if(ids.indexOf(pack.id) < 0) return;
+      cleanList(pack.words).forEach(function(w){ out.push(w); });
+    });
+    return out;
+  }
+  function dedupeLower(list){
+    const seen = {}, out = [];
+    list.forEach(function(w){
+      const k = String((w && w.en) || '').toLowerCase();
+      if(!k || seen[k]) return;
+      seen[k] = true;
+      out.push(normWord(w));
+    });
+    return out;
+  }
+  function capPocket(list){
+    return list.length > POCKET_CAP ? list.slice(0, POCKET_CAP) : list;
+  }
+  /* 1번 주머니가 '손대지 않은 기본 단어' 그대로인지 */
+  function isUntouchedDefault(list){
+    if(list.length === 0) return true;
+    if(list.length !== DEFAULT_WORDS.length) return false;
+    const a = list.map(function(w){ return String(w.en).toLowerCase(); }).sort();
+    const b = DEFAULT_WORDS.map(function(w){ return w.en.toLowerCase(); }).sort();
+    for(let i=0;i<a.length;i++){ if(a[i] !== b[i]) return false; }
+    return true;
+  }
+
+  let packRotatedOnBoot = false;
+  let packRotationMoved = { p2toP3:0, p1toP2:0, p1:0 };
+
+  function applyLatestPackRotation(){
+    let synced = '';
+    try{ synced = store.getItem(KEY.syncedPack) || ''; }catch(e){ synced = ''; }
+    if(synced === LATEST_PACK_ID) return;      /* 이미 이번 교재를 반영한 기기 */
+
+    const newest = capPocket(dedupeLower(wordsOfPackIds([LATEST_PACK_ID])));
+    if(newest.length === 0) return;            /* 교재 팩이 없으면 주머니를 건드리지 않는다 */
+
+    const p1 = pocketById('p1'), p2 = pocketById('p2'), p3 = pocketById('p3');
+
+    /* ① 기존 2번 → 3번 (누적·중복 제외, 순서 보존) */
+    const have3 = {};
+    p3.words.forEach(function(w){ have3[String(w.en).toLowerCase()] = true; });
+    const toP3 = [];
+    p2.words.forEach(function(w){
+      const k = String(w.en).toLowerCase();
+      if(!k || have3[k]) return;
+      have3[k] = true;
+      toP3.push(normWord(w));
+    });
+    p3.words = p3.words.concat(toP3);
+
+    /* ② 기존 1번 → 2번 (최대 20개)
+         1번이 비었거나 손대지 않은 기본 단어뿐이면, 지난 교재 20개로 채운다 */
+    let carry;
+    if(isUntouchedDefault(p1.words)){
+      const prev = capPocket(dedupeLower(wordsOfPackIds(PREV_PACK_IDS)));
+      carry = (prev.length ? prev : p1.words).slice(0, POCKET_CAP);
+    }else{
+      carry = p1.words.slice(0, POCKET_CAP);
+    }
+    const newestKeys = {};
+    newest.forEach(function(w){ newestKeys[String(w.en).toLowerCase()] = true; });
+    p2.words = capPocket(dedupeLower(carry).filter(function(w){
+      return !newestKeys[String(w.en).toLowerCase()];   /* 이번 교재와 겹치는 단어는 2번에서 빼기 */
+    }));
+
+    /* ③ 이번 교재 20개 → 1번 */
+    p1.words = newest;
+
+    savePockets();
+    try{ store.setItem(KEY.syncedPack, LATEST_PACK_ID); }catch(e){}
+    packRotatedOnBoot = true;
+    packRotationMoved = { p2toP3: toP3.length, p1toP2: p2.words.length, p1: p1.words.length };
+  }
+  applyLatestPackRotation();
 
   let wordCfg = (function(){
     try{
@@ -2132,7 +2250,8 @@
         nm.textContent = chipLabel(p);
         const cnt = document.createElement('span');
         cnt.className = 'pcCnt';
-        cnt.textContent = p.words.length + '개';
+        const capped = (p.id === 'p1' || p.id === 'p2');
+        cnt.textContent = capped ? (p.words.length + '/' + POCKET_CAP) : (p.words.length + '개');
         b.appendChild(idx);
         b.appendChild(nm);
         b.appendChild(cnt);
@@ -2263,8 +2382,8 @@
     const target = pocketById(editPocket);
     const r = insertWords(editPocket, p.words, mode === 'replace' ? 'replace' : 'merge');
     markSharedSeen(p);
-    if(mode === 'replace') toast(target.name + '를 비우고 ' + r.added + '개를 담았어요');
-    else toast(r.added > 0 ? (target.name + '에 ' + r.added + '개를 담았어요') : '이미 다 들어 있어요');
+    if(mode === 'replace') toast(target.name + '를 비우고 ' + r.added + '개를 담았어요' + trimNote(r));
+    else toast(r.added > 0 ? (target.name + '에 ' + r.added + '개를 담았어요' + trimNote(r)) : '이미 다 들어 있어요');
   }
 
   /* 보내기는 두 번 눌러 확인한다 */
@@ -2346,12 +2465,23 @@
       p.words.unshift({ en:en, ko:ko, wrong: (oldWrong[k] || 0) });
       added++;
     });
+    let trimmed = 0;
+    if(targetId === 'p1' || targetId === 'p2'){
+      if(p.words.length > POCKET_CAP){
+        trimmed = p.words.length - POCKET_CAP;
+        p.words = p.words.slice(0, POCKET_CAP);   /* 최근 것부터 20개까지만 */
+      }
+    }
     savePockets();
     renderVocabList();
     syncInsertUI();
     refreshWordStatusBar();
     afterPoolChange();
-    return { added: added, skipped: skipped };
+    return { added: added, skipped: skipped, trimmed: trimmed };
+  }
+  /* 주머니 1·2 가 20개를 넘어 일부가 담기지 않았을 때의 안내 */
+  function trimNote(r){
+    return (r && r.trimmed) ? (' · 주머니는 20개까지라 가장 오래된 ' + r.trimmed + '개는 빠졌어요') : '';
   }
 
   function renderWordPacks(){
@@ -2376,9 +2506,9 @@
         const r = insertWords(insertPocket, pack.words, insertMode);
         const nm = pocketTitle(pocketById(insertPocket));
         if(insertMode === 'replace'){
-          toast(nm + '를 비우고 ' + r.added + '개를 담았어요');
+          toast(nm + '를 비우고 ' + r.added + '개를 담았어요' + trimNote(r));
         }else{
-          toast(r.added > 0 ? (nm + '에 ' + r.added + '개를 담았어요') : '이미 다 들어 있어요');
+          toast(r.added > 0 ? (nm + '에 ' + r.added + '개를 담았어요' + trimNote(r)) : '이미 다 들어 있어요');
         }
       });
       card.appendChild(title);
@@ -2580,10 +2710,10 @@
     const en = $('newEnInput').value.trim();
     const ko = $('newKoInput').value.trim();
     if(!en || !ko){ toast('영어 단어와 뜻을 모두 입력해 주세요'); return; }
-    insertWords(editPocket, [{ en:en, ko:ko }], 'merge');
+    const r = insertWords(editPocket, [{ en:en, ko:ko }], 'merge');
     $('newEnInput').value = '';
     $('newKoInput').value = '';
-    toast(pocketTitle(pocketById(editPocket)) + '에 단어를 추가했어요');
+    toast(pocketTitle(pocketById(editPocket)) + '에 단어를 추가했어요' + trimNote(r));
   });
 
   $('bulkAddBtn').addEventListener('click', function(){
@@ -2603,8 +2733,8 @@
     const r = insertWords(insertPocket, list, insertMode);
     $('bulkWordsInput').value = '';
     const nm = pocketTitle(pocketById(insertPocket));
-    if(insertMode === 'replace') toast(nm + '를 비우고 ' + r.added + '개를 담았어요');
-    else toast(r.added + '개 단어를 ' + nm + '에 담았어요' + (r.skipped ? ' (중복 ' + r.skipped + ')' : ''));
+    if(insertMode === 'replace') toast(nm + '를 비우고 ' + r.added + '개를 담았어요' + trimNote(r));
+    else toast(r.added + '개 단어를 ' + nm + '에 담았어요' + (r.skipped ? ' (중복 ' + r.skipped + ')' : '') + trimNote(r));
   });
 
   document.querySelectorAll('[data-imode]').forEach(function(b){
@@ -3755,6 +3885,9 @@
   document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
 
   loadCleared();          // 이 기기에서 비워 둔 시각을 먼저 읽어 둔다
+  if(packRotatedOnBoot){
+    toast('📚 새 교재 단어 ' + packRotationMoved.p1 + '개를 주머니 1에 담았어요');
+  }
   attachSkyWatch();       // 하늘의 새 떼가 서버의 최근 대화를 조용히 지켜본다
   resizeCanvas();
   updateHud();
@@ -3799,6 +3932,8 @@
     get mode(){ return gameMode; },
     get wordCfg(){ return JSON.parse(JSON.stringify(wordCfg)); },
     get pocketSummary(){ return pockets.map(function(p){ return { id:p.id, name:p.name, count:p.words.length, wrong:p.words.filter(function(w){ return (w.wrong||0) > 0; }).length }; }); },
+    get pocketWords(){ return pockets.map(function(p){ return { id:p.id, count:p.words.length, en:p.words.map(function(w){ return w.en; }) }; }); },
+    get packSync(){ let s=''; try{ s = store.getItem(KEY.syncedPack) || ''; }catch(e){ s=''; } return { synced:s, latest:LATEST_PACK_ID, rotatedOnBoot:packRotatedOnBoot, moved:packRotationMoved }; },
     get poolCount(){ return poolWords().length; },
     get activeWord(){ return wordState.active ? { en:wordState.active.item.en, prompt:wordState.active.prompt, status:wordState.active.status, y:wordState.active.y } : null; },
     get wordFloor(){ return wordFloorY; },
