@@ -4191,24 +4191,6 @@
     get lightboxOpen(){ return lightboxOpen; },
     get lightboxSrcLen(){ return (lbImg.getAttribute('src') || '').length; },
     get role(){ return role; },
-
-  window.__dgTest = {
-    enter: function(r){ role = r; openChat(); },
-    exit: function(){ backToGame(); },
-    longPress: function(sel){
-      const el = document.querySelector(sel);
-      if(!el) return false;
-      el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
-      return true;
-    },
-    longPressEnd: function(sel){
-      const el = document.querySelector(sel);
-      if(!el) return false;
-      el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));
-      return true;
-    },
-    clean: function(){ return firebase.database().ref('loungeTest').remove(); }
-  };
     get editingId(){ return editingId; },
     get menuOpen(){ return !msgMenu.classList.contains('hidden'); },
     get lastMineActions(){ return chatList.querySelectorAll('.msgActions').length; },
@@ -4246,6 +4228,24 @@
     get cardState(){ return { target: cardTarget, pos: cardReview.pos, total: cardReview.total, done: cardReview.done, again: cardReview.again, revealed: cardReview.revealed, en: ($('cardEn')||{}).textContent, ko: ($('cardKo')||{}).textContent }; },
     get shared(){ return { pack: sharedPack ? { name: sharedPack.name, count: sharedPack.words.length, sender: sharedPack.senderDeviceId, sentAt: sharedPack.sentAt, mine: sharedPack.senderDeviceId === myDeviceId } : null, incoming: !!incomingShared(), banner: $('sharedBanner') ? !$('sharedBanner').hidden : false, seen: seenSharedSig }; },
     get items(){ return game.items.map(i=>({x:i.x,y:i.y,type:i.type})); }
+  };
+
+  window.__dgTest = {
+    enter: function(r){ role = r; openChat(); },
+    exit: function(){ backToGame(); },
+    press: function(sel){
+      const el = document.querySelector(sel);
+      if(!el) return false;
+      el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+      return true;
+    },
+    release: function(sel){
+      const el = document.querySelector(sel);
+      if(!el) return false;
+      el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));
+      return true;
+    },
+    clean: function(){ return firebase.database().ref('loungeTest').remove(); }
   };
 
 })();
