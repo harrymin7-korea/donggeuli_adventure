@@ -378,13 +378,14 @@
   }
   .gameBtn:active{background:rgba(255,255,255,.24)}
   .chatTools{
-    display:flex;gap:8px;justify-content:flex-end;
+    display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;
     padding:8px 14px;background:#fff;
     border-bottom:1px solid #E9EDF4;flex:0 0 auto;
   }
   .toolBtn{
     font-size:12px;font-weight:800;color:#5C6B82;
     background:#F2F5FA;border-radius:9px;padding:7px 11px;
+    white-space:normal;line-height:1.35;text-align:center;
   }
   .toolBtn:active{background:#E6EBF3}
   .toolBtn.danger{color:#D9534F}
@@ -654,7 +655,7 @@
 
     <div class="chatTools">
       <button class="toolBtn" id="clearMineBtn">내 화면만 비우기</button>
-      <button class="toolBtn danger" id="clearAllBtn" hidden>양쪽 모두 지우기</button>
+      <button class="toolBtn danger" id="clearAllBtn">양쪽 모두 지우기</button>
       <button class="toolBtn" id="changePinBtn" hidden>비밀번호 변경</button>
     </div>
 
@@ -3394,16 +3395,23 @@
     return true;
   }
 
-  /* 양쪽 모두 지우기(관리자 전용): 서버의 대화 자체를 비운다. */
+  /* 양쪽 모두 지우기(관리자·일반 모두 사용): 서버의 대화 자체를 비운다.
+     두 화면이 같은 서버 대화를 보므로 상대 기기에서도 함께 사라진다.
+     읽음 표시(lounge/readReceipts)도 함께 지워 양쪽이 빈 대화에서 다시 시작한다. */
   function clearBoth(){
     if(!messagesRef) return false;
     closeLightbox();
     clearedAt = { user:0, admin:0 };
     saveCleared();
     messages = [];
+    readReceipts = {};
+    lastMarkedTs = 0;
     renderAll();
     refreshSkyFlock();
     messagesRef.remove().catch(function(){ toast('지우지 못했습니다'); });
+    if(readReceiptsRef){
+      readReceiptsRef.remove().catch(function(){});
+    }
     return true;
   }
 
@@ -3915,7 +3923,7 @@
   function applyRoleUI(){
     const isAdmin = (role === 'admin');
     $('roleChip').hidden = !isAdmin;
-    $('clearAllBtn').hidden = !isAdmin;
+    $('clearAllBtn').hidden = false;   // 일반 입장에서도 양쪽 대화를 지울 수 있다
     $('changePinBtn').hidden = !isAdmin;
     chatScreen.classList.toggle('is-admin', isAdmin);
     /* 역할에 맞는 버튼 라벨로 다시 맞춘다 */
@@ -4057,19 +4065,21 @@
     return reset;
   }
 
-  /* 일반 사용자에게는 '대화 모두 지우기'로 보인다 (동작은 내 화면만 비우기 그대로) */
-  function clearMineLabel(){ return role === 'admin' ? '내 화면만 비우기' : '대화 모두 지우기'; }
-  function clearMineArmLabel(){ return role === 'admin' ? '정말 비울까요?' : '정말 모두 지울까요?'; }
+  /* 두 단추는 역할과 상관없이 같은 뜻이다.
+     '내 화면만 비우기' = 이 기기 화면에서만 가리기,
+     '양쪽 모두 지우기' = 서버 대화를 지워 상대 화면에서도 사라지게 하기. */
+  const CLEAR_MINE_LABEL = '내 화면만 비우기';
+  const CLEAR_MINE_ARM = '정말 이 화면만 비울까요?';
+  const CLEAR_ALL_LABEL = '양쪽 모두 지우기';
+  const CLEAR_ALL_ARM = '정말 양쪽 모두 지울까요? 되돌릴 수 없어요';
 
-  const resetMineBtn = makeConfirm($('clearMineBtn'), clearMineLabel, clearMineArmLabel, function(){
-    const asAdmin = (role === 'admin');
+  const resetMineBtn = makeConfirm($('clearMineBtn'), CLEAR_MINE_LABEL, CLEAR_MINE_ARM, function(){
     if(!clearMine()) return;
     renderAll();
-    toast(asAdmin ? '내 화면에서만 비웠습니다' : '대화를 모두 지웠습니다');
+    toast('내 화면에서만 비웠습니다');
   });
 
-  const resetAllBtn = makeConfirm($('clearAllBtn'), '양쪽 모두 지우기', '정말 모두 지울까요?', function(){
-    if(role !== 'admin') return;
+  const resetAllBtn = makeConfirm($('clearAllBtn'), CLEAR_ALL_LABEL, CLEAR_ALL_ARM, function(){
     if(!clearBoth()){ toast('서버에 연결되지 않았습니다'); return; }
     toast('양쪽 대화를 모두 지웠습니다');
   });
