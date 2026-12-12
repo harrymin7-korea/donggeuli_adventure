@@ -454,6 +454,52 @@
   }
   .sendBtn:active{transform:scale(.97)}
 
+  /* ============ 내가 마지막으로 보낸 글 · 수정/삭제 ============ */
+  .msgActions{display:flex;justify-content:flex-end;margin-top:3px}
+  .msgActions button{
+    font-size:10.5px;font-weight:800;color:#93A0B3;
+    padding:3px 7px;border-radius:8px;line-height:1.2;
+  }
+  .msgActions button:active{background:#E9EEF6;color:#5C6B82}
+  .meta .edited{color:#AEB9C9;font-weight:700}
+  .editBar{
+    flex:0 0 auto;display:none;align-items:center;gap:8px;
+    padding:7px 12px;background:#FFF6DF;border-top:1px solid #F2E2B8;
+    font-size:12px;font-weight:800;color:#8A6A20;
+  }
+  .editBar.on{display:flex}
+  .editBar .editTxt{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .editBar .editCancel{flex:0 0 auto;background:#F7E7BE;color:#8A6A20;border-radius:9px;padding:6px 11px;font-size:12px;font-weight:800}
+  .sendBtn.editing{background:linear-gradient(160deg,#C08A18,#9A6A0E);box-shadow:0 6px 14px rgba(154,106,14,.26)}
+  .msgMenu{
+    position:absolute;inset:0;z-index:130;
+    display:flex;align-items:flex-end;justify-content:center;
+    background:rgba(10,16,28,.46);animation:fadeIn .15s ease;
+  }
+  .msgMenu.hidden{display:none}
+  .msgMenuCard{
+    width:100%;max-width:440px;background:#fff;
+    border-radius:22px 22px 0 0;
+    padding:8px 8px calc(10px + env(safe-area-inset-bottom));
+    box-shadow:0 -14px 40px rgba(18,28,48,.3);
+  }
+  .msgMenuQuote{
+    font-size:12.5px;font-weight:700;color:#7A879B;
+    padding:10px 12px 11px;margin-bottom:4px;
+    border-bottom:1px solid #EEF2F8;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .msgMenuCard button.menuItem{
+    display:block;width:100%;text-align:left;
+    font-size:15px;font-weight:800;color:#22304A;
+    padding:14px 14px;border-radius:13px;
+  }
+  .msgMenuCard button.menuItem[hidden]{display:none}
+  .msgMenuCard button.menuItem:active{background:#F2F5FA}
+  .msgMenuCard button.danger{color:#D9534F}
+  .msgMenuCard button.armed{background:#FDF0EF;color:#C0392B}
+  .msgMenuNote{font-size:12px;font-weight:700;color:#98A4B6;padding:2px 14px 10px;line-height:1.5}
+
   /* 사진 첨부 버튼 */
   .photoBtn{
     flex:0 0 auto;width:46px;height:46px;border-radius:50%;
@@ -614,6 +660,11 @@
 
     <div class="chatList" id="chatList"></div>
 
+    <div class="editBar" id="editBar">
+      <span class="editTxt" id="editTxt"></span>
+      <button type="button" class="editCancel" id="editCancelBtn">취소</button>
+    </div>
+
     <form class="chatForm" id="chatForm" autocomplete="off">
       <button class="photoBtn" type="button" id="photoBtn" aria-label="사진 보내기" title="사진 보내기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
@@ -627,6 +678,17 @@
              placeholder="메시지를 입력하세요" maxlength="500" autocomplete="off">
       <button class="sendBtn" type="submit" id="sendBtn">전송</button>
     </form>
+
+    <!-- 마지막으로 보낸 글: 수정·삭제 메뉴 -->
+    <div class="msgMenu hidden" id="msgMenu" role="dialog" aria-modal="true" aria-label="보낸 메시지 메뉴">
+      <div class="msgMenuCard">
+        <div class="msgMenuQuote" id="msgMenuQuote"></div>
+        <button type="button" class="menuItem" id="msgEditBtn">✏️ 수정</button>
+        <button type="button" class="menuItem danger" id="msgDeleteBtn">🗑️ 삭제</button>
+        <div class="msgMenuNote" id="msgDeleteNote" hidden>삭제하면 상대 화면에서도 사라지고 되돌릴 수 없습니다.</div>
+        <button type="button" class="menuItem" id="msgMenuCancelBtn">취소</button>
+      </div>
+    </div>
   </section>
 
   <!-- ================= 2. 비밀번호 입력 ================= -->
@@ -3215,17 +3277,18 @@
         const senderRole = (v.senderRole === 'admin') ? 'admin' : 'user';
         const senderDeviceId = v.senderDeviceId ? String(v.senderDeviceId) : '';
         const ts = Number(v.ts) || 0;
+        const edited = (v.edited === true);
         if(type === 'image'){
           /* 보낼 때 canvas 로 만든 JPEG Data URL 만 받아들인다 */
           const imageData = String(v.imageData || '');
           if(!/^data:image\/(?:jpeg|png|webp);base64,/i.test(imageData)) return;
           out.push({ id: child.key, senderRole: senderRole, senderDeviceId: senderDeviceId, type: 'image',
-                     text: text, imageData: imageData, ts: ts });
+                     text: text, imageData: imageData, ts: ts, edited: edited });
           return;
         }
         if(!text) return;
         out.push({ id: child.key, senderRole: senderRole, senderDeviceId: senderDeviceId, type: 'text',
-                   text: text, imageData: '', ts: ts });
+                   text: text, imageData: '', ts: ts, edited: edited });
       });
       out.sort(function(a,b){ return a.ts - b.ts; });
       messages = trimForMemory(out);
@@ -3368,12 +3431,16 @@
     return (d.getMonth()+1) + '월 ' + d.getDate() + '일';
   }
 
-  function renderMessage(msg){
-    const el = document.createElement('div');
-    /* 기기 ID가 있으면 기기 기준, 이전 메시지는 역할 기준으로 내 글 구분 */
-    const mine = msg.senderDeviceId
+  /* 기기 ID가 있으면 기기 기준, 이전 메시지는 역할 기준으로 내 글 구분 */
+  function isMineMsg(msg){
+    return msg.senderDeviceId
       ? (msg.senderDeviceId === myDeviceId)
       : (msg.senderRole === role);
+  }
+
+  function renderMessage(msg){
+    const el = document.createElement('div');
+    const mine = isMineMsg(msg);
     el.className = 'msg ' + (mine ? 'me' : 'other');
     el.dataset.id = msg.id;
     el.dataset.ts = String(msg.ts || 0);
@@ -3389,7 +3456,10 @@
       img.decoding = 'async';
       img.draggable = false;
       img.src = msg.imageData;
-      img.addEventListener('click', function(){ openLightbox(msg.imageData); });
+      img.addEventListener('click', function(){
+        if(Date.now() < suppressClickUntil) return;   // 길게 누르기가 먼저 먹으면 사진은 열지 않는다
+        openLightbox(msg.imageData);
+      });
       b.appendChild(img);
       if(msg.text){
         const cap = document.createElement('div');
@@ -3411,6 +3481,12 @@
     const m = document.createElement('div');
     m.className = 'meta';
     m.textContent = timeStr(msg.ts);
+    if(msg.edited){
+      const ed = document.createElement('span');
+      ed.className = 'edited';
+      ed.textContent = ' · 수정됨';
+      m.appendChild(ed);
+    }
     el.appendChild(row);
     el.appendChild(m);
     chatList.appendChild(el);
@@ -3421,9 +3497,17 @@
      (목록 구조가 달라지면 — 비우기 등 — 처음부터 다시 그린다) */
   let renderedIds = [];
   let renderedDay = '';
+  let forceRender = false;   // 수정·삭제 뒤에는 목록을 처음부터 다시 그린다
 
   function renderAll(){
     const vis = visibleMessages();
+
+    if(forceRender){
+      forceRender = false;
+      chatList.innerHTML = '';
+      renderedIds = [];
+      renderedDay = '';
+    }
 
     if(vis.length === 0){
       chatList.innerHTML = '';
@@ -3468,7 +3552,191 @@
       renderMessage(msg);
       renderedIds.push(msg.id);
     }
+
+    updateLastMineActions();
   }
+
+  /* =========================================================
+     내가 마지막으로 보낸 글: 수정 · 삭제
+     (가장 최근에 보낸 내 글 하나에만 메뉴를 단다)
+     ========================================================= */
+  const msgMenu = $('msgMenu');
+  let menuTarget = null;
+  let editingId = null;
+  let suppressClickUntil = 0;      // 길게 누르기로 메뉴를 열자마자 사진이 열리지 않도록
+  let deleteArmedAt = 0;
+
+  function closeMsgMenu(){
+    msgMenu.classList.add('hidden');
+    menuTarget = null;
+    deleteArmedAt = 0;
+  }
+
+  function resetDeleteArm(){
+    deleteArmedAt = 0;
+    const b = $('msgDeleteBtn');
+    b.textContent = '🗑️ 삭제';
+    b.classList.remove('armed');
+    $('msgDeleteNote').hidden = true;
+  }
+
+  function openMsgMenu(msg){
+    if(!msg) return;
+    menuTarget = msg;
+    suppressClickUntil = Date.now() + 800;
+    $('msgMenuQuote').textContent = (msg.type === 'image')
+      ? ('사진' + (msg.text ? ' · ' + msg.text : ''))
+      : msg.text;
+    $('msgEditBtn').hidden = (msg.type === 'image');   // 사진은 삭제만
+    resetDeleteArm();
+    msgMenu.classList.remove('hidden');
+  }
+
+  function startEdit(msg){
+    if(!msg || msg.type === 'image' || !msg.id) return;
+    closeMsgMenu();
+    editingId = msg.id;
+    chatInput.value = msg.text;
+    $('editTxt').textContent = '수정 중 · ' + msg.text;
+    $('editBar').classList.add('on');
+    const sb = $('sendBtn');
+    sb.textContent = '수정';
+    sb.classList.add('editing');
+    try{
+      chatInput.focus();
+      chatInput.setSelectionRange(chatInput.value.length, chatInput.value.length);
+    }catch(e){}
+  }
+
+  function resetEdit(){
+    editingId = null;
+    $('editBar').classList.remove('on');
+    $('editTxt').textContent = '';
+    const sb = $('sendBtn');
+    sb.textContent = '전송';
+    sb.classList.remove('editing');
+  }
+
+  function saveEdit(id, text){
+    const clean = String(text || '').trim();
+    if(!clean){ toast('내용을 입력해 주세요'); return false; }
+    if(!messagesRef){ toast('연결되지 않아 수정하지 못했습니다'); return false; }
+    const cur = messages.filter(function(m){ return m.id === id; })[0];
+    if(cur && cur.text === clean) return true;      // 바뀐 게 없으면 그냥 넘어간다
+    forceRender = true;
+    messagesRef.child(id).update({
+      text: clean.slice(0, 500),
+      edited: true,
+      editedAt: Date.now()
+    }).then(function(){
+      toast('고쳤습니다');
+      forceRender = true;
+      renderAll();
+    }).catch(function(){
+      toast('수정하지 못했습니다. 잠시 뒤 다시 시도해 주세요');
+    });
+    return true;
+  }
+
+  function performDelete(msg){
+    if(!msg || !msg.id) return;
+    closeMsgMenu();
+    if(editingId === msg.id){ resetEdit(); chatInput.value = ''; }
+    if(!messagesRef){ toast('연결되지 않아 삭제하지 못했습니다'); return; }
+    messagesRef.child(msg.id).remove().then(function(){
+      toast('삭제했습니다');
+    }).catch(function(){
+      toast('삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요');
+    });
+  }
+
+  /* 가장 최근의 내 글에만 '⋯ 수정·삭제' 단추와 길게 누르기를 붙인다 */
+  function updateLastMineActions(){
+    const bars = chatList.querySelectorAll('.msgActions');
+    for(let i=0;i<bars.length;i++) bars[i].remove();
+
+    const vis = visibleMessages();
+    let last = null;
+    for(let i=vis.length-1;i>=0;i--){
+      if(isMineMsg(vis[i])){ last = vis[i]; break; }
+    }
+    if(!last) return;
+
+    const nodes = chatList.querySelectorAll('.msg');
+    let target = null;
+    for(let i=0;i<nodes.length;i++){
+      if(nodes[i].dataset.id === last.id){ target = nodes[i]; break; }
+    }
+    if(!target) return;
+
+    const bar = document.createElement('div');
+    bar.className = 'msgActions';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '⋯ 수정·삭제';
+    bar.appendChild(btn);
+    target.appendChild(bar);
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      openMsgMenu(last);
+    });
+
+    if(!target._lpBound){
+      target._lpBound = true;
+      bindLongPress(target, last);
+    }
+  }
+
+  /* 길게 누르기(0.55초) 또는 우클릭으로도 메뉴를 연다 */
+  function bindLongPress(el, msg){
+    let timer = 0;
+    function stop(){
+      if(timer){ clearTimeout(timer); timer = 0; }
+    }
+    function start(e){
+      if(e.target && e.target.closest && e.target.closest('.msgActions')) return;
+      stop();
+      timer = setTimeout(function(){ timer = 0; openMsgMenu(msg); }, 550);
+    }
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointerup', stop);
+    el.addEventListener('pointermove', stop);
+    el.addEventListener('pointerleave', stop);
+    el.addEventListener('pointercancel', stop);
+    el.addEventListener('contextmenu', function(e){
+      e.preventDefault();
+      stop();
+      openMsgMenu(msg);
+    });
+  }
+
+  $('msgMenuCancelBtn').addEventListener('click', closeMsgMenu);
+  msgMenu.addEventListener('click', function(e){
+    if(e.target === msgMenu) closeMsgMenu();       // 바깥을 누르면 닫기
+  });
+  $('msgEditBtn').addEventListener('click', function(){
+    if(menuTarget) startEdit(menuTarget);
+  });
+  $('msgDeleteBtn').addEventListener('click', function(){
+    if(!menuTarget) return;
+    /* 한 번 더 눌러야 지워진다 */
+    if(!deleteArmedAt || nowMs() - deleteArmedAt > 4000){
+      deleteArmedAt = nowMs();
+      const b = $('msgDeleteBtn');
+      b.textContent = '🗑️ 정말 삭제할까요?';
+      b.classList.add('armed');
+      $('msgDeleteNote').hidden = false;
+      return;
+    }
+    performDelete(menuTarget);
+  });
+  $('editCancelBtn').addEventListener('click', function(){
+    chatInput.value = '';
+    resetEdit();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !msgMenu.classList.contains('hidden')) closeMsgMenu();
+  });
 
   function scrollToBottom(smooth){
     requestAnimationFrame(function(){
@@ -3662,6 +3930,8 @@
     chatScreen.classList.add('active');
     applyRoleUI();
     loadCleared();
+    closeMsgMenu();
+    resetEdit();
     messages = [];
     renderedIds = [];
     renderedDay = '';
@@ -3676,6 +3946,8 @@
     const quiet = !!(opts && opts.quiet === true);
     detachMessages();
     closeLightbox();
+    closeMsgMenu();
+    resetEdit();
     photoInput.value = '';
     clearPickingFile();
     if(!sendingPhoto){
@@ -3750,6 +4022,12 @@
     const v = chatInput.value;
     chatInput.value = '';
     chatInput.blur();
+    if(editingId){
+      const id = editingId;
+      resetEdit();
+      saveEdit(id, v);
+      return;
+    }
     sendMessage(v);
   });
 
@@ -3911,6 +4189,9 @@
     get lightboxOpen(){ return lightboxOpen; },
     get lightboxSrcLen(){ return (lbImg.getAttribute('src') || '').length; },
     get role(){ return role; },
+    get editingId(){ return editingId; },
+    get menuOpen(){ return !msgMenu.classList.contains('hidden'); },
+    get lastMineActions(){ return chatList.querySelectorAll('.msgActions').length; },
     get clearedAt(){ return { user: clearedAt.user, admin: clearedAt.admin }; },
     get visibleCount(){ return visibleMessages().length; },
     get pins(){ return effectivePins(); },
