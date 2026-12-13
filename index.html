@@ -1008,6 +1008,11 @@
 
   let fbReady = false, fbError = '';
   let messagesRef = null, pinsRef = null, readReceiptsRef = null, sharedPocketRef = null;
+  let clearAllRef = null;
+
+  /* '양쪽 모두 지우기'를 누른 시각 (서버 lounge/clearAllBefore).
+     대화 자체는 지우지 않고, 이 시각보다 오래된 대화만 양쪽 화면에서 감춘다. */
+  let clearAllBefore = 0;
 
   /* 게임 화면 하늘의 새 떼 — 상대 기기에서 온, 아직 열어 보지 않은 소식이
      있으면 한 마리 더 난다. 화면에는 새 마릿수 차이만 보인다. */
@@ -1026,6 +1031,7 @@
     pinsRef     = db.ref('lounge/pins');
     readReceiptsRef = db.ref('lounge/readReceipts');
     sharedPocketRef = db.ref('lounge/sharedWordPocket');
+    clearAllRef = db.ref('lounge/clearAllBefore');
     fbReady = true;
   }catch(e){
     fbError = (e && e.message) || '연결하지 못했습니다';
@@ -1049,6 +1055,16 @@
         ? { userHash: v.userHash || null, adminHash: v.adminHash || null }
         : null;
     }, function(){ /* 읽지 못하면 기본값을 그대로 쓴다 */ });
+  }
+
+  /* 다른 기기에서 '양쪽 모두 지우기'를 누른 시각도 바로 반영되도록 계속 듣는다.
+     대화(lounge/messages)는 건드리지 않고 이 기준 시각만 함께 본다. */
+  if(clearAllRef){
+    clearAllRef.on('value', function(snap){
+      clearAllBefore = Number(snap.val()) || 0;
+      if(chatAttached) renderAll();
+      refreshSkyFlock();
+    }, function(){ /* 읽지 못하면 이 기기 기준만 쓴다 */ });
   }
 
   /* 입력한 4자리만 보고 역할을 판별한다 (화면에 힌트 없음) */
@@ -3240,6 +3256,8 @@
     if(!readReceiptsRef || !chatAttached || !role || !myDeviceId) return;
     if(document.visibilityState === 'hidden') return;
     let latest = Date.now();
+    /* 양쪽 모두 지우기로 감춘 대화는 읽은 것으로 세지 않는다(경계보다 앞서지 않게) */
+    if((Number(clearAllBefore) || 0) > latest) latest = Number(clearAllBefore) || 0;
     if(messages.length > 0){
       const lastMsgTs = Number(messages[messages.length - 1].ts) || 0;
       if(lastMsgTs > latest) latest = lastMsgTs;
@@ -3344,10 +3362,12 @@
   let skyMsgQuery = null, skyReadRef = null;
 
   function skyCutoff(){
-    /* 이 기기에서 '내 화면만 비우기' 한 시각보다 오래된 대화는 세지 않는다 */
+    /* '내 화면만 비우기' 한 시각과 '양쪽 모두 지우기' 기준 시각 중 최신보다
+       오래된 대화는 안 읽은 톡으로 세지 않는다 */
     const u = Number(clearedAt && clearedAt.user) || 0;
     const a = Number(clearedAt && clearedAt.admin) || 0;
-    return u > a ? u : a;
+    const c = Number(clearAllBefore) || 0;
+    return Math.max(u, a, c);
   }
 
   function refreshSkyFlock(){
@@ -3395,29 +3415,34 @@
     return true;
   }
 
-  /* 양쪽 모두 지우기(관리자·일반 모두 사용): 서버의 대화 자체를 비운다.
-     두 화면이 같은 서버 대화를 보므로 상대 기기에서도 함께 사라진다.
-     읽음 표시(lounge/readReceipts)도 함께 지워 양쪽이 빈 대화에서 다시 시작한다. */
+  /* 양쪽 모두 지우기(관리자·일반 모두 사용): 대화 자체는 서버에 그대로 두고,
+     '이 시각 이전 대화는 두 화면에서 감춘다'는 기준만 lounge/clearAllBefore 에 적는다.
+     두 화면이 같은 기준 시각을 보므로 상대 기기에서도 함께 사라지고,
+     Firebase 콘솔의 lounge/messages 에는 대화와 사진이 그대로 남는다. */
   function clearBoth(){
-    if(!messagesRef) return false;
+    if(!clearAllRef) return false;
+    const cut = Date.now();          // 메시지 ts 와 같은 기준(기기 시계)의 밀리초
+    clearAllBefore = cut;            // 서버 응답을 기다리지 않고 이 화면부터 바로 비운다
     closeLightbox();
-    clearedAt = { user:0, admin:0 };
-    saveCleared();
-    messages = [];
-    readReceipts = {};
+    closeMsgMenu();
+    if(editingId){ resetEdit(); chatInput.value = ''; }
     lastMarkedTs = 0;
+    renderedIds = [];
+    renderedDay = '';
     renderAll();
     refreshSkyFlock();
-    messagesRef.remove().catch(function(){ toast('지우지 못했습니다'); });
-    if(readReceiptsRef){
-      readReceiptsRef.remove().catch(function(){});
-    }
+    clearAllRef.set(cut).catch(function(){
+      toast('지우지 못했습니다');
+    });
     return true;
   }
 
-  /* 지금 역할 화면에 보이는 메시지 */
+  /* 지금 역할 화면에 보이는 메시지
+     (이 기기의 '내 화면만 비우기' 시각과 서버 '양쪽 모두 지우기' 시각 중 최신 이후만) */
   function visibleMessages(){
-    const since = (role && clearedAt[role]) || 0;
+    const mine = (role && clearedAt[role]) || 0;
+    const cut  = Number(clearAllBefore) || 0;
+    const since = mine > cut ? mine : cut;
     return messages.filter(function(m){ return (m.ts || 0) > since; });
   }
 
@@ -4067,11 +4092,11 @@
 
   /* 두 단추는 역할과 상관없이 같은 뜻이다.
      '내 화면만 비우기' = 이 기기 화면에서만 가리기,
-     '양쪽 모두 지우기' = 서버 대화를 지워 상대 화면에서도 사라지게 하기. */
+     '양쪽 모두 지우기' = 두 화면에서 함께 가리기(서버 기록은 그대로 남는다). */
   const CLEAR_MINE_LABEL = '내 화면만 비우기';
   const CLEAR_MINE_ARM = '정말 이 화면만 비울까요?';
   const CLEAR_ALL_LABEL = '양쪽 모두 지우기';
-  const CLEAR_ALL_ARM = '정말 양쪽 모두 지울까요? 되돌릴 수 없어요';
+  const CLEAR_ALL_ARM = '양쪽 화면에서 모두 지울까요?';
 
   const resetMineBtn = makeConfirm($('clearMineBtn'), CLEAR_MINE_LABEL, CLEAR_MINE_ARM, function(){
     if(!clearMine()) return;
@@ -4081,7 +4106,7 @@
 
   const resetAllBtn = makeConfirm($('clearAllBtn'), CLEAR_ALL_LABEL, CLEAR_ALL_ARM, function(){
     if(!clearBoth()){ toast('서버에 연결되지 않았습니다'); return; }
-    toast('양쪽 대화를 모두 지웠습니다');
+    toast('양쪽 화면에서 모두 지웠습니다');
   });
 
   /* --- 비밀번호 변경 (관리자 전용) --- */
@@ -4203,6 +4228,7 @@
     get menuOpen(){ return !msgMenu.classList.contains('hidden'); },
     get lastMineActions(){ return chatList.querySelectorAll('.msgActions').length; },
     get clearedAt(){ return { user: clearedAt.user, admin: clearedAt.admin }; },
+    get clearAllBefore(){ return clearAllBefore; },
     get visibleCount(){ return visibleMessages().length; },
     get pins(){ return effectivePins(); },
     get pinBusy(){ return pinBusy; },
