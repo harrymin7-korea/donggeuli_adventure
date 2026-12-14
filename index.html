@@ -1712,6 +1712,32 @@
   /* --- 목요영어모임 교재의 '꼭 알아둘 단어' 팩 (교재 단어 탭) --- */
   const WORD_PACKS = [
     {
+      id: 'weekly_2026_12_17_getting_around_town',
+      title: '2026-12-17 · 도시에서 이동하기 (초급+중급)',
+      words: [
+        { en:'station', ko:'기차나 지하철 정거장' },
+        { en:'route', ko:'이동하거나 운행하는 경로' },
+        { en:'fare', ko:'교통수단의 승차 요금' },
+        { en:'transit card', ko:'대중교통 결제 카드' },
+        { en:'stop', ko:'버스나 기차의 정류장' },
+        { en:'exit', ko:'밖으로 나가는 출구' },
+        { en:'transfer', ko:'교통수단을 갈아타다' },
+        { en:'sidewalk', ko:'사람이 걷는 보도' },
+        { en:'crowded', ko:'사람이 많이 붐비는' },
+        { en:'directions', ko:'어디로 가는지 알려 주는 길 안내' },
+        { en:'accessibility', ko:'누구나 이용할 수 있는 접근성' },
+        { en:'frequency', ko:'운행이 반복되는 빈도' },
+        { en:'congestion', ko:'도로의 혼잡 상태' },
+        { en:'pedestrian', ko:'길을 걷는 보행자' },
+        { en:'reliable', ko:'믿고 이용할 수 있는' },
+        { en:'connection', ko:'교통수단 사이의 환승 연결' },
+        { en:'subsidy', ko:'공공기관의 보조금' },
+        { en:'last mile', ko:'목적지까지 가는 마지막 구간' },
+        { en:'navigate', ko:'길이나 경로를 찾아가다' },
+        { en:'privacy', ko:'개인정보와 사생활의 보호' }
+      ]
+    },
+    {
       id: 'weekly_2026_12_10_clothing_choices',
       title: '2026-12-10 · 우리가 옷을 고르는 이유 (초급+중급)',
       words: [
@@ -1859,8 +1885,8 @@
        2번(지난번) ← 기존 1번 (최대 20개)
        3번(내 단어) ← 기존 2번을 누적 (중복 제외, 상한 없음)
      ========================================================= */
-  const LATEST_PACK_ID = 'weekly_2026_12_10_clothing_choices';
-  const PREV_PACK_IDS = ['w49-basic', 'w49-inter'];   /* 2026-12-03 「일상 속 소리」 */
+  const LATEST_PACK_ID = 'weekly_2026_12_17_getting_around_town';
+  const PREV_PACK_IDS = ['weekly_2026_12_10_clothing_choices'];   /* 2026-12-10 「우리가 옷을 고르는 이유」 */
   const POCKET_CAP = 20;                              /* 1·2번 상한 (3번은 무제한) */
 
   function wordsOfPackIds(ids){
